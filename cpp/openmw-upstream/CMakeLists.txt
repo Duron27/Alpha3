@@ -248,6 +248,15 @@ set(OPENMW_UPSTREAM_COMMON
     -DLuaJit_LIBRARY=${luajit_prefix}/lib/libluajit-5.1.a
 )
 if(ALPHA3_IS_ANDROID)
+    # OpenMW sets these for desktop Linux only (LINUX is not set for Android), but its install rules, which are not run
+    # here, still need them to configure
+    list(APPEND OPENMW_UPSTREAM_COMMON
+        -DOPENMW_LOCAL_INSTALL=OFF
+        -DICONDIR=share/pixmaps
+        -DLICDIR=share/licenses/openmw
+    )
+endif()
+if(ALPHA3_IS_ANDROID)
     list(APPEND OPENMW_UPSTREAM_COMMON
         # apps/navmeshtool's work, which support/ links into the engine for the app's navmesh baking (its own library is
         # not built)

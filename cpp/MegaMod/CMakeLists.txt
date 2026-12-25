@@ -85,6 +85,8 @@ ExternalProject_Add(uqm
 
     CONFIGURE_COMMAND ${wrapper_command} cmake -S <SOURCE_DIR> -B <BINARY_DIR>
     ${VCPKG_CMAKE_CONFIGURE_OPTIONS}
+    # its libvorbis asks for a CMake older than CMake 4 accepts
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 
     BUILD_COMMAND ${wrapper_command} make -C <BINARY_DIR> -j${NPROC}
     INSTALL_COMMAND ${CMAKE_COMMAND} -E make_directory ${jni_libs_dir}
