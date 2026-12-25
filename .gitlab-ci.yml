@@ -89,8 +89,14 @@ buildingJob:
     # native library named by build id, the same id the crash reports print:
     #   androidApp/src/main/assets/symbols/<build id>.syms        function names (the app bundles these for its crash viewer)
     #   androidApp/native-symbols/.build-id/ab/cdef....debug      full debug info (source lines), for llvm-addr2line / lldb
-    # tee shows the output in the job log and writes gradle.log; pipefail keeps gradle's exit code instead of tee's
-    - set -o pipefail; ./gradlew assembleRelease -Dorg.gradle.java.home=/usr/lib/jvm/temurin-21-jdk/ 2>&1 | tee ./gradle.log
+    # gradle.log (in the artifacts) gets all of the output. GitLab cuts the job log off at 4 MB, which Mesa's warnings alone fill,
+    # so it shows only the steps and errors, and after a failure the errors with what follows them. pipefail keeps gradle's
+    # exit code
+    - |
+      set -o pipefail
+      ./gradlew assembleRelease -Dorg.gradle.java.home=/usr/lib/jvm/temurin-21-jdk/ 2>&1 | tee ./gradle.log \
+        | grep --line-buffered -E '^> Task|\[[0-9]+/[0-9]+\]|CMake Error|error: |FAILED|^BUILD|^e: ' \
+        || { echo "=== The errors (all of the output is in gradle.log)"; grep -E -A 12 'CMake Error|error: |FAILED|went wrong|^e: ' ./gradle.log | cut -c1-400 | head -c 300000; exit 1; }
     - cp androidApp/build/outputs/apk/release/*.apk openmw-android-alpha3-$APK_VERSION.apk
     # Keep the symbols next to the apk: without them a crash report from this release cannot be read down to source lines.
     - test "$(find androidApp/native-symbols/.build-id -name '*.debug' | wc -l)" -gt 0 || { echo "No debug symbols were produced"; exit 1; }
