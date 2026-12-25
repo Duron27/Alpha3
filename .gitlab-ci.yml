@@ -13,6 +13,9 @@ variables:
 
   ANDROID_BUILD_TOOLS: "35.0.0"
 
+  ANDROID_CMDLINE_TOOLS: "15859902"
+  ANDROID_CMDLINE_TOOLS_SHA256: "4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583"
+
 stages:
   - building
   - tests
@@ -50,8 +53,10 @@ buildingJob:
   - export ANDROID_HOME="${PWD}/android-sdk-root"
   - mkdir $ANDROID_HOME
 
-  # Download, unzip, move and add to path the latest android sdk cli tools:
-  - wget --no-verbose --output-document=$ANDROID_HOME/cmdline-tools.zip $(curl https://developer.android.com/studio | grep -o "https://dl.google.com/android/repository/commandlinetools-linux-[0-9]*_latest.zip")
+  # Download, unzip, move and add to path the android sdk cli tools. A fixed version, not the link on the download page: the page
+  # changes, and from 16111833 on sdkmanager is a wrapper around the Android CLI that does not accept the licenses ahead
+  - wget --no-verbose --output-document=$ANDROID_HOME/cmdline-tools.zip "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_CMDLINE_TOOLS}_latest.zip"
+  - echo "$ANDROID_CMDLINE_TOOLS_SHA256  $ANDROID_HOME/cmdline-tools.zip" | sha256sum --check
   - unzip -q -d "$ANDROID_HOME/cmdline-tools" "$ANDROID_HOME/cmdline-tools.zip"
   - mv -T "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/tools"
   - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/tools/bin
@@ -63,6 +68,7 @@ buildingJob:
   - sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}"
   - sdkmanager "ndk;29.0.14206865"
   - sdkmanager "platform-tools"
+  - sdkmanager "cmake;3.22.1"
   - sdkmanager "build-tools;${ANDROID_BUILD_TOOLS}"
 
   # Release signing: alpha3-keystore.jks and release-keystore.properties are in Settings > CI/CD > Secure files. They download
