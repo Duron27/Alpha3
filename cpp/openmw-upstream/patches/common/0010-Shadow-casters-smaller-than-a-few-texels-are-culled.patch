@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Alpha3 <noreply@alpha3.invalid>
 Date: Sat, 24 Oct 2026 20:07:39 -0400
-Subject: [PATCH 10/17] Shadow casters smaller than a few texels are culled
+Subject: [PATCH 10/35] Shadow casters smaller than a few texels are culled
 
 The shadow cameras had small feature culling off. With ordinary (not perspective)
 shadow maps, anything under three shadow map pixels is not drawn into the cascade.

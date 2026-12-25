@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Fri, 30 Oct 2026 13:30:00 -0400
-Subject: [PATCH 18/18] Textures: the image manager names the file it reads
+Subject: [PATCH 18/35] Textures: the image manager names the file it reads
 
 Texture streaming reads large textures at a few hundred pixels first, but keeps pictures shown flat on the screen (menu
 art, splash screens, the GUI) at full size; it tells them by their path, which the DDS reader is not given.

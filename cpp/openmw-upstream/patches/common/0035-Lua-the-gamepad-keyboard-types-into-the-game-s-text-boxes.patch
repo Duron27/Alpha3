@@ -1,7 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Sat, 14 Nov 2026 20:26:05 -0500
-Subject: [PATCH] Lua: the gamepad keyboard types into the game's text boxes
+Subject: [PATCH 35/35] Lua: the gamepad keyboard types into the game's text
+ boxes
 
 openmw.input gets the gamepad keyboard's engine side (support/src/gamepadkeyboard.cpp):
 whether a text box has the focus, text typed into it and its keys pressed (as delayed
@@ -14,7 +15,7 @@ gamepad's buttons to Lua only: no menu navigation, no cursor, no game actions.
  2 files changed, 36 insertions(+), 2 deletions(-)
 
 diff --git a/apps/openmw/mwinput/controllermanager.cpp b/apps/openmw/mwinput/controllermanager.cpp
-index d921376..b256639 100644
+index d921376f9c..b2566397a9 100644
 --- a/apps/openmw/mwinput/controllermanager.cpp
 +++ b/apps/openmw/mwinput/controllermanager.cpp
 @@ -5,6 +5,8 @@
@@ -66,10 +67,10 @@ index d921376..b256639 100644
  
          mJoystickLastUsed = true;
 diff --git a/apps/openmw/mwlua/inputbindings.cpp b/apps/openmw/mwlua/inputbindings.cpp
-index 205e5aa..17db763 100644
+index 0529f3d717..8423a0f0ab 100644
 --- a/apps/openmw/mwlua/inputbindings.cpp
 +++ b/apps/openmw/mwlua/inputbindings.cpp
-@@ -9,6 +9,10 @@
+@@ -11,6 +11,10 @@
  #include <components/sdlutil/events.hpp>
  #include <components/settings/values.hpp>
  
@@ -80,7 +81,7 @@ index 205e5aa..17db763 100644
  #include "../mwbase/environment.hpp"
  #include "../mwbase/inputmanager.hpp"
  #include "../mwbase/windowmanager.hpp"
-@@ -244,6 +248,27 @@ namespace MWLua
+@@ -246,6 +250,27 @@ namespace MWLua
              = [](int button) -> bool { return SDL_GetMouseState(nullptr, nullptr) & SDL_BUTTON(button); };
          api["_isGamepadCursorActive"] = [input]() -> bool { return input->isGamepadGuiCursorEnabled(); };
          api["_isControllerMenusEnabled"] = []() -> bool { return Settings::gui().mControllerMenus; };

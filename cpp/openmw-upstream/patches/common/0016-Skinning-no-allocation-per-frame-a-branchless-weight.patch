@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Tue, 27 Oct 2026 09:47:41 -0400
-Subject: [PATCH 16/17] Skinning: no allocation per frame, a branchless
+Subject: [PATCH 16/35] Skinning: no allocation per frame, a branchless
  weighted sum and no perspective divide per vertex
 
 RigGeometry::cull skins every visible actor each frame on the main thread. The bone matrix list is kept between frames,

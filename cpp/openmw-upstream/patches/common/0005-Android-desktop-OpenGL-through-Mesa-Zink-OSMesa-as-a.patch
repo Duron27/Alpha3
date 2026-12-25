@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Sun, 25 Oct 2026 20:36:34 -0400
-Subject: [PATCH 05/17] Android: desktop OpenGL through Mesa Zink (OSMesa) as
+Subject: [PATCH 05/35] Android: desktop OpenGL through Mesa Zink (OSMesa) as
  an alternative to the SDL/EGL context
 
 The OSMesa context and the copy of each frame to the ANativeWindow are Alpha3::ZinkContext of the support library;

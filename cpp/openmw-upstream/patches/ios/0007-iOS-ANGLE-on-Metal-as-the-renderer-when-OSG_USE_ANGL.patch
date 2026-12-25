@@ -1,7 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Thu, 29 Oct 2026 23:59:00 -0400
-Subject: [PATCH] iOS: ANGLE on Metal as the renderer when OSG_USE_ANGLE is set
+Subject: [PATCH 7/9] iOS: ANGLE on Metal as the renderer when OSG_USE_ANGLE is
+ set
 
 The window is made a Metal one and Alpha3's support library makes the context: ANGLE's EGL (libGLESv2_angle.framework, opened at runtime) on the CAMetalLayer view SDL puts in the window. Making it current, presenting and the swap interval go to that context instead of SDL's, as the Zink context does on Android.
 ---
@@ -11,10 +12,10 @@ The window is made a Metal one and Alpha3's support library makes the context: A
  3 files changed, 70 insertions(+), 2 deletions(-)
 
 diff --git a/apps/openmw/engine.cpp b/apps/openmw/engine.cpp
-index 52b06d4a03..9942fd2baf 100644
+index 9aeed6aefe..649ef4b2fa 100644
 --- a/apps/openmw/engine.cpp
 +++ b/apps/openmw/engine.cpp
-@@ -569,6 +569,9 @@ void OMW::Engine::createWindow()
+@@ -775,6 +775,9 @@ void OMW::Engine::createWindow()
  #if TARGET_OS_IPHONE
      // A native-scale drawable would not match the window-unit viewport math used by the engine.
      flags &= ~SDL_WINDOW_ALLOW_HIGHDPI;

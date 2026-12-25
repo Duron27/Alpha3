@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Wed, 11 Nov 2026 15:15:00 -0500
-Subject: [PATCH] Fly-through benchmark: the player moved along the route each
- frame
+Subject: [PATCH 31/35] Fly-through benchmark: the player moved along the route
+ each frame
 
 The launcher's fly-through benchmark (support/src/benchmark.cpp, Alpha3::benchmarkFlyPose) says
 where the player is to be each frame. omw_benchmark_fly (androidmain.cpp) puts them there, in the
@@ -14,11 +14,12 @@ calls it after
 the state update, where the world may change: from the draw (omw_frame_update) it raced the Lua
 worker. A guard stops the loading screen's frames from starting the cell change again inside itself.
 ---
- apps/openmw/androidmain.cpp | 98 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- apps/openmw/engine.cpp      | 10 ++++++++++
+ apps/openmw/androidmain.cpp | 98 +++++++++++++++++++++++++++++++++++++
+ apps/openmw/engine.cpp      | 10 ++++
  2 files changed, 108 insertions(+)
 
 diff --git a/apps/openmw/androidmain.cpp b/apps/openmw/androidmain.cpp
+index 11e0d89eeb..3ec00a666c 100644
 --- a/apps/openmw/androidmain.cpp
 +++ b/apps/openmw/androidmain.cpp
 @@ -18,11 +18,19 @@ int stderr = 0; // Hack: fix linker error
@@ -139,9 +140,10 @@ diff --git a/apps/openmw/androidmain.cpp b/apps/openmw/androidmain.cpp
  void omw_frame_update()
  {
 diff --git a/apps/openmw/engine.cpp b/apps/openmw/engine.cpp
+index 0250dc9488..e09032a4f7 100644
 --- a/apps/openmw/engine.cpp
 +++ b/apps/openmw/engine.cpp
-@@ -210,6 +210,10 @@ void OMW::Engine::executeLocalScripts()
+@@ -418,6 +418,10 @@ void OMW::Engine::executeLocalScripts()
      }
  }
  
@@ -152,7 +154,7 @@ diff --git a/apps/openmw/engine.cpp b/apps/openmw/engine.cpp
  bool OMW::Engine::frame(unsigned frameNumber, float frametime)
  {
      const osg::Timer* const timer = osg::Timer::instance();
-@@ -268,6 +272,12 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
+@@ -476,6 +480,12 @@ bool OMW::Engine::frame(unsigned frameNumber, float frametime)
              mStateManager->update(frametime);
          }
  
@@ -165,5 +167,3 @@ diff --git a/apps/openmw/engine.cpp b/apps/openmw/engine.cpp
          bool paused = mWorld->getTimeManager()->isPaused();
  
          {
--- 
-2.43.0

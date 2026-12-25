@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Sun, 25 Oct 2026 20:40:28 -0400
-Subject: [PATCH 12/17] Shaders: the composite map quad and the Adreno
+Subject: [PATCH 12/35] Shaders: the composite map quad and the Adreno
  clustered lighting crash
 
 The composite map vertex shader does not multiply its clip space quad by the model view matrix, and lib/light/util.glsl

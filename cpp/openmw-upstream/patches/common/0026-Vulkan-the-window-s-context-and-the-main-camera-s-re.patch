@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Fri, 6 Nov 2026 11:00:00 -0500
-Subject: [PATCH 26/26] Vulkan: the window's context and the main camera's renderer
- from the support library
+Subject: [PATCH 26/35] Vulkan: the window's context and the main camera's
+ renderer from the support library
 
 The graphics window takes its context from Alpha3::createWindowContext (Zink's or Vulkan's, when [Video] renderer
 picks one) instead of asking for Zink by name, and under Vulkan the main camera gets the support library's renderer,
@@ -14,10 +14,10 @@ which records the culled frame as Vulkan commands instead of drawing it with Ope
  3 files changed, 14 insertions(+), 7 deletions(-)
 
 diff --git a/apps/openmw/engine.cpp b/apps/openmw/engine.cpp
-index e0bc11c523..6639dfa28e 100644
+index 21ccb0aead..0250dc9488 100644
 --- a/apps/openmw/engine.cpp
 +++ b/apps/openmw/engine.cpp
-@@ -525,6 +525,7 @@ void OMW::Engine::setSkipMenu(bool skipMenu, bool newGame)
+@@ -731,6 +731,7 @@ void OMW::Engine::setSkipMenu(bool skipMenu, bool newGame)
  // Alpha3's support library (C linkage, so the declaration needs no include of the library)
  extern "C" bool alpha3PrepareRenderer();
  extern "C" double alpha3PacedFrameSeconds(double measured);
@@ -25,7 +25,7 @@ index e0bc11c523..6639dfa28e 100644
  #endif
  
  void OMW::Engine::createWindow()
-@@ -554,8 +555,8 @@ void OMW::Engine::createWindow()
+@@ -760,8 +761,8 @@ void OMW::Engine::createWindow()
  
  #ifdef ANDROID
      {
@@ -36,7 +36,7 @@ index e0bc11c523..6639dfa28e 100644
          if (alpha3PrepareRenderer())
              flags &= ~SDL_WINDOW_OPENGL;
      }
-@@ -664,6 +665,10 @@ void OMW::Engine::createWindow()
+@@ -870,6 +871,10 @@ void OMW::Engine::createWindow()
  
      osg::ref_ptr<osg::Camera> camera = mViewer->getCamera();
      camera->setGraphicsContext(graphicsWindow);
@@ -96,6 +96,3 @@ index 24ef107fae..fd5b7b7422 100644
  #endif
  
          bool mValid;
--- 
-2.55.0
-

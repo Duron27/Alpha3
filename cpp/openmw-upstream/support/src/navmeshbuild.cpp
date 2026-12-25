@@ -43,6 +43,7 @@
 #include <components/resource/imagemanager.hpp>
 #include <components/resource/niffilemanager.hpp>
 #include <components/resource/scenemanager.hpp>
+#include <components/resource/sptfilemanager.hpp>
 #include <components/sceneutil/workqueue.hpp>
 #include <components/settings/values.hpp>
 #include <components/toutf8/toutf8.hpp>
@@ -160,10 +161,11 @@ namespace
 
         Fallback::Map::init(variables["fallback"].as<Fallback::FallbackMap>().mMap);
 
-        VFS::Manager vfs;
-        VFS::registerArchives(&vfs, fileCollections, archives, true, &encoder.getStatelessEncoder());
-
         Settings::Manager::load(config);
+
+        VFS::Manager vfs;
+        VFS::registerArchives(&vfs, fileCollections, archives, true, Settings::general().mIgnoredDataNames,
+            &encoder.getStatelessEncoder());
 
         const DetourNavigator::AgentBounds agentBounds{
             Settings::game().mActorCollisionShapeType,
@@ -188,7 +190,9 @@ namespace
         Resource::ImageManager imageManager(&vfs, expiryDelay);
         Resource::NifFileManager nifFileManager(&vfs, &encoder.getStatelessEncoder());
         Resource::BgsmFileManager bgsmFileManager(&vfs, expiryDelay);
-        Resource::SceneManager sceneManager(&vfs, &imageManager, &nifFileManager, &bgsmFileManager, expiryDelay);
+        Resource::SptFileManager sptFileManager(&vfs, expiryDelay);
+        Resource::SceneManager sceneManager(
+            &vfs, &imageManager, &nifFileManager, &bgsmFileManager, &sptFileManager, expiryDelay);
         Resource::BulletShapeManager bulletShapeManager(&vfs, &sceneManager, &nifFileManager, expiryDelay);
         DetourNavigator::RecastGlobalAllocator::init();
         DetourNavigator::Settings navigatorSettings

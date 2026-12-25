@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Fri, 9 Oct 2026 17:52:11 -0400
-Subject: [PATCH 3/7] Let a host app override the local config path on Apple
+Subject: [PATCH 3/9] Let a host app override the local config path on Apple
  platforms
 
 OPENMW_LOCAL_CONFIG_DIR replaces the executable-relative Resources lookup, which is meaningless inside an iOS app sandbox.

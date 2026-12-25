@@ -20,7 +20,7 @@ set(OPENMW_UPSTREAM_SRC "" CACHE PATH "Path to a local checkout of stock OpenMW"
 # Pinned so the patch series always applies. To move it: bump the commit, run
 # rebase the series onto it as described in patches/README.md and fix what conflicts.
 set(OPENMW_UPSTREAM_REPO https://gitlab.com/OpenMW/openmw.git)
-set(OPENMW_UPSTREAM_COMMIT 33184cd19434203e408ecedf135b2094706b38d7)
+set(OPENMW_UPSTREAM_COMMIT d247b39043b2b2bb0e53db3f497b1f526468616e)
 
 # ----------------------------------------------------------------------------------------------------------------------
 # LuaJIT, cross compiled with the NDK or Xcode's iOS clang. Its build tools (minilua, buildvm) run on the build machine, so
@@ -138,10 +138,10 @@ else()
         GIT_TAG ${OPENMW_UPSTREAM_COMMIT}
         DOWNLOAD_DIR ${download_dir}
     )
-    # A previous (possibly failed) patch run leaves the clone half-patched; start from a clean tree.
+    # Start from a clean tree at the pinned commit, also in a build folder made before the commit was moved
     set(OPENMW_UPSTREAM_PATCH_STEP
-        COMMAND git -C <SOURCE_DIR> checkout -- .
-        COMMAND git -C <SOURCE_DIR> clean -fdq
+        COMMAND ${CMAKE_COMMAND} -DSRC=<SOURCE_DIR> -DCOMMIT=${OPENMW_UPSTREAM_COMMIT}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/checkout.cmake
         ${OPENMW_UPSTREAM_PATCH_COMMANDS}
     )
 endif()

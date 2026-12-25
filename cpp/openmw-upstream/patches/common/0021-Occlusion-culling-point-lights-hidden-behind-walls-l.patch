@@ -1,7 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Tue, 3 Nov 2026 02:00:00 -0500
-Subject: [PATCH 21/21] Occlusion culling: point lights hidden behind walls left out
+Subject: [PATCH 21/35] Occlusion culling: point lights hidden behind walls
+ left out
 
 With [Camera] occlusion light culling on, the scene camera's lights in view space leave out the point lights whose
 sphere of influence is hidden everywhere behind the occlusion buffer's occluders (the support library's

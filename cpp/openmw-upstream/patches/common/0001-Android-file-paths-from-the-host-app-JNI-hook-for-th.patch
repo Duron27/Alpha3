@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Alpha3 <noreply@alpha3.invalid>
 Date: Tue, 20 Oct 2026 18:36:44 -0400
-Subject: [PATCH 01/17] Android: file paths from the host app, JNI hook for the
+Subject: [PATCH 01/35] Android: file paths from the host app, JNI hook for the
  paths
 
 OPENMW_ANDROID_CACHE_PATH, when set, is the cache directory instead of <global path>/cache.

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Thu, 12 Nov 2026 19:14:57 -0500
-Subject: [PATCH] iOS: native Metal renderer when [Video] renderer = metal
+Subject: [PATCH 9/9] iOS: native Metal renderer when [Video] renderer = metal
 
 Alpha3's support library (src/metal/) draws the frame OSG culled through Metal, as src/vulkan/ does on Android:
 alpha3PrepareMetal picks it (falling back to Apple's OpenGL ES 3.0 when the GPU cannot run it), the window is made
@@ -15,10 +15,10 @@ that records its culled frame as Metal commands.
  3 files changed, 23 insertions(+), 12 deletions(-)
 
 diff --git a/apps/openmw/engine.cpp b/apps/openmw/engine.cpp
-index e259f93393..3d2ca9222c 100644
+index 1debc9681f..5788de1dc7 100644
 --- a/apps/openmw/engine.cpp
 +++ b/apps/openmw/engine.cpp
-@@ -544,6 +544,11 @@ extern "C" bool alpha3PrepareRenderer();
+@@ -750,6 +750,11 @@ extern "C" bool alpha3PrepareRenderer();
  extern "C" double alpha3PacedFrameSeconds(double measured);
  extern "C" void alpha3InstallVulkanRenderer(osg::Camera* camera);
  #endif
@@ -30,7 +30,7 @@ index e259f93393..3d2ca9222c 100644
  
  void OMW::Engine::createWindow()
  {
-@@ -572,8 +577,9 @@ void OMW::Engine::createWindow()
+@@ -778,8 +783,9 @@ void OMW::Engine::createWindow()
  #if TARGET_OS_IPHONE
      // A native-scale drawable would not match the window-unit viewport math used by the engine.
      flags &= ~SDL_WINDOW_ALLOW_HIGHDPI;
@@ -42,7 +42,7 @@ index e259f93393..3d2ca9222c 100644
          flags = (flags & ~SDL_WINDOW_OPENGL) | SDL_WINDOW_METAL;
  #endif
  
-@@ -692,6 +698,10 @@ void OMW::Engine::createWindow()
+@@ -898,6 +904,10 @@ void OMW::Engine::createWindow()
  #ifdef ANDROID
      // under Vulkan the main camera's culled frame is recorded as Vulkan commands instead of drawn with OpenGL
      alpha3InstallVulkanRenderer(camera.get());

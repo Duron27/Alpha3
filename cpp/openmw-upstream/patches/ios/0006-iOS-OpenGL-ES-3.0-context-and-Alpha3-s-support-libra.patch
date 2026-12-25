@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Thu, 29 Oct 2026 22:27:11 -0400
-Subject: [PATCH 7/7] iOS: OpenGL ES 3.0 context and Alpha3's support library
+Subject: [PATCH 6/9] iOS: OpenGL ES 3.0 context and Alpha3's support library
  in the engine
 
 The window asks SDL for an OpenGL ES 3 context (OPENMW_GLES_VERSION still picks another), the engine links OpenGLES.framework, whose functions glad loads at runtime, and the support library (shader translation, program binary cache, texture conversion) is built into it as on Android.
@@ -11,7 +11,7 @@ The window asks SDL for an OpenGL ES 3 context (OPENMW_GLES_VERSION still picks 
  2 files changed, 11 insertions(+), 2 deletions(-)
 
 diff --git a/apps/openmw/CMakeLists.txt b/apps/openmw/CMakeLists.txt
-index 21a86a9097..7af03c191e 100644
+index 8180484714..1bf67a9c08 100644
 --- a/apps/openmw/CMakeLists.txt
 +++ b/apps/openmw/CMakeLists.txt
 @@ -163,6 +163,8 @@ if(BUILD_OPENMW)
@@ -23,7 +23,7 @@ index 21a86a9097..7af03c191e 100644
          # Alpha3's support library (OSG RuntimeHooks: shader translation, caches, frame pacing, ...), see its CMakeLists.txt
          if (ALPHA3_SUPPORT_DIR)
              add_subdirectory(${ALPHA3_SUPPORT_DIR} ${CMAKE_BINARY_DIR}/alpha3-support)
-@@ -256,8 +258,10 @@ if(IOS AND BUILD_OPENMW)
+@@ -251,8 +253,10 @@ if(IOS AND BUILD_OPENMW)
      find_library(FOUNDATION_FRAMEWORK Foundation REQUIRED)
      find_library(COREGRAPHICS_FRAMEWORK CoreGraphics REQUIRED)
      find_library(QUARTZCORE_FRAMEWORK QuartzCore REQUIRED)
@@ -36,10 +36,10 @@ index 21a86a9097..7af03c191e 100644
      if (FFmpeg_FOUND)
          target_link_options(openmw PRIVATE "LINKER:SHELL:-framework CoreVideo"
 diff --git a/components/sdlutil/sdlgraphicswindow.cpp b/components/sdlutil/sdlgraphicswindow.cpp
-index 142380e67a..06460f2f7e 100644
+index 4ec7bef5fa..adfcb20bd6 100644
 --- a/components/sdlutil/sdlgraphicswindow.cpp
 +++ b/components/sdlutil/sdlgraphicswindow.cpp
-@@ -130,8 +130,13 @@ namespace SDLUtil
+@@ -132,8 +132,13 @@ namespace SDLUtil
          SDL_Window* oldWin = SDL_GL_GetCurrentWindow();
          SDL_GLContext oldCtx = SDL_GL_GetCurrentContext();
  

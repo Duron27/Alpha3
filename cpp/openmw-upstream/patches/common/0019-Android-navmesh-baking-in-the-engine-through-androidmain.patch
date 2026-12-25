@@ -1,7 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Fri, 30 Oct 2026 14:30:00 -0400
-Subject: [PATCH 19/19] Android: navmesh baking in the engine, through androidmain
+Subject: [PATCH 19/35] Android: navmesh baking in the engine, through
+ androidmain
 
 The launcher's navmesh baking runs apps/navmeshtool's work inside the engine (Alpha3::buildNavMesh, in the support
 library) instead of loading libopenmw-navmeshtool.so; its JNI entry is here with the engine's others. The generator
@@ -13,9 +14,10 @@ tells how many tiles are done, so the launcher's progress comes from the call in
  3 files changed, 39 insertions(+)
 
 diff --git a/apps/navmeshtool/navmesh.cpp b/apps/navmeshtool/navmesh.cpp
+index ed2b6ef672..6165eedd5e 100644
 --- a/apps/navmeshtool/navmesh.cpp
 +++ b/apps/navmeshtool/navmesh.cpp
-@@ -427,6 +427,8 @@
+@@ -427,6 +427,8 @@ namespace NavMeshTool
  
          Status getStatus() const { return mStatus.load(); }
  
@@ -24,7 +26,7 @@ diff --git a/apps/navmeshtool/navmesh.cpp b/apps/navmeshtool/navmesh.cpp
          void expect(ESM::RefId worldspace, std::size_t tiles, std::shared_ptr<RecastMeshProvider> provider)
          {
              {
-@@ -576,6 +578,11 @@
+@@ -576,6 +578,11 @@ namespace NavMeshTool
      {
      }
  
@@ -37,6 +39,7 @@ diff --git a/apps/navmeshtool/navmesh.cpp b/apps/navmeshtool/navmesh.cpp
      {
          mConsumer->waitTilesInFlight(maxTilesInFlight);
 diff --git a/apps/navmeshtool/navmesh.hpp b/apps/navmeshtool/navmesh.hpp
+index f2873a4c00..1ea3caf329 100644
 --- a/apps/navmeshtool/navmesh.hpp
 +++ b/apps/navmeshtool/navmesh.hpp
 @@ -3,6 +3,7 @@
@@ -47,7 +50,7 @@ diff --git a/apps/navmeshtool/navmesh.hpp b/apps/navmeshtool/navmesh.hpp
  
  namespace DetourNavigator
  {
-@@ -61,6 +62,9 @@
+@@ -61,6 +62,9 @@ namespace NavMeshTool
  
          GenerateTilesResult finish();
  
@@ -58,9 +61,10 @@ diff --git a/apps/navmeshtool/navmesh.hpp b/apps/navmeshtool/navmesh.hpp
          const DetourNavigator::AgentBounds& mAgentBounds;
          const DetourNavigator::Settings& mSettings;
 diff --git a/apps/openmw/androidmain.cpp b/apps/openmw/androidmain.cpp
+index 4eaabd2f3a..11e0d89eeb 100644
 --- a/apps/openmw/androidmain.cpp
 +++ b/apps/openmw/androidmain.cpp
-@@ -34,6 +34,7 @@
+@@ -36,6 +36,7 @@ int stderr = 0; // Hack: fix linker error
  #include <cstdint>
  #include <mutex>
  #include <string>
@@ -68,7 +72,7 @@ diff --git a/apps/openmw/androidmain.cpp b/apps/openmw/androidmain.cpp
  
  #include <osg/Camera>
  #include <osg/GraphicsContext>
-@@ -580,3 +581,30 @@
+@@ -604,3 +605,30 @@ extern "C" void JNICALL Java_org_libsdl_app_SDLActivity_omwSurfaceRecreated(JNIE
  {
    omw_surface_recreated();
  }

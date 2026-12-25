@@ -1,22 +1,23 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Tue, 3 Nov 2026 01:00:00 -0500
-Subject: [PATCH 20/20] Occlusion culling: large static meshes split into pieces
+Subject: [PATCH 20/35] Occlusion culling: large static meshes split into
+ pieces
 
 With [Camera] occlusion mesh splitting on, the support library cuts large static shapes into pieces on a grid
 (src/meshsplitting.cpp), so occlusion culling can hide the parts behind a wall: once per mesh when the scene manager
 loads it (after the optimizer, which would merge them again), and on object paging's active grid chunks after they are
 merged, carrying the refnum markers over to the pieces. Off, both calls do nothing.
 ---
- apps/openmw/mwrender/objectpaging.cpp | 37 +++++++++++++++++++++++++++++++++++
- components/resource/scenemanager.cpp  |  5 +++++
+ apps/openmw/mwrender/objectpaging.cpp | 37 +++++++++++++++++++++++++++
+ components/resource/scenemanager.cpp  |  5 ++++
  2 files changed, 42 insertions(+)
 
 diff --git a/apps/openmw/mwrender/objectpaging.cpp b/apps/openmw/mwrender/objectpaging.cpp
-index 09809b19ae..f5e6f2e4c1 100644
+index bf40a81066..8487033f78 100644
 --- a/apps/openmw/mwrender/objectpaging.cpp
 +++ b/apps/openmw/mwrender/objectpaging.cpp
-@@ -52,6 +52,8 @@
+@@ -56,6 +56,8 @@
  
  #include "vismask.hpp"
  
@@ -25,7 +26,7 @@ index 09809b19ae..f5e6f2e4c1 100644
  namespace MWRender
  {
  
-@@ -894,6 +896,41 @@ namespace MWRender
+@@ -1035,6 +1037,41 @@ namespace MWRender
  
              optimizer.optimize(mergeGroup, options);
  
@@ -68,19 +69,19 @@ index 09809b19ae..f5e6f2e4c1 100644
  
              if (mDebugBatches)
 diff --git a/components/resource/scenemanager.cpp b/components/resource/scenemanager.cpp
-index 055f4dc587..dea4754874 100644
+index 25aa22da0a..ed446f1b4b 100644
 --- a/components/resource/scenemanager.cpp
 +++ b/components/resource/scenemanager.cpp
-@@ -64,6 +64,8 @@
- #include "niffilemanager.hpp"
+@@ -66,6 +66,8 @@
  #include "objectcache.hpp"
+ #include "sptfilemanager.hpp"
  
 +#include <alpha3/upstream.hpp>
 +
  namespace
  {
      class InitWorldSpaceParticlesCallback
-@@ -1039,6 +1041,9 @@ namespace Resource
+@@ -1054,6 +1056,9 @@ namespace Resource
              else
                  shareState(loaded);
  

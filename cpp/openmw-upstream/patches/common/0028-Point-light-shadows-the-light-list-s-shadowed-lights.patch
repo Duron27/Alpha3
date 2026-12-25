@@ -1,8 +1,8 @@
-From 15d0a4aab02e47f7c7fd571e7533abeb570a2da0 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Sat, 7 Nov 2026 17:40:04 -0500
-Subject: [PATCH] Point light shadows: the light list's shadowed lights in its
- state set
+Subject: [PATCH 28/35] Point light shadows: the light list's shadowed lights
+ in its state set
 
 The light manager hands each object's light list to the support library, which adds the
 shadow code (A3_PS_ON, the shadowed lights' slots) only for objects a shadowed light reaches.
@@ -11,7 +11,7 @@ shadow code (A3_PS_ON, the shadowed lights' slots) only for objects a shadowed l
  1 file changed, 7 insertions(+), 2 deletions(-)
 
 diff --git a/components/sceneutil/lightmanager.cpp b/components/sceneutil/lightmanager.cpp
-index 986de7abf3..c95f279c88 100644
+index 39ee4925a6..c347d7063f 100644
 --- a/components/sceneutil/lightmanager.cpp
 +++ b/components/sceneutil/lightmanager.cpp
 @@ -564,6 +564,8 @@ namespace SceneUtil
@@ -23,7 +23,7 @@ index 986de7abf3..c95f279c88 100644
  
          found->second = stateset;
          return stateset;
-@@ -747,7 +749,9 @@
+@@ -747,7 +749,9 @@ namespace SceneUtil
  
              const size_t maxLights = mLightManager->getMaxLights();
  
@@ -34,7 +34,7 @@ index 986de7abf3..c95f279c88 100644
              {
                  // Sort by proximity to object: prefer closer lights with larger radius
                  std::sort(mLightList.begin(), mLightList.end(),
-@@ -759,7 +763,8 @@
+@@ -759,7 +763,8 @@ namespace SceneUtil
                          return left->mViewBound.radius() * rightDist > right->mViewBound.radius() * leftDist;
                      });
  
@@ -44,6 +44,3 @@ index 986de7abf3..c95f279c88 100644
              }
          }
  
--- 
-2.55.0
-

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Fri, 9 Oct 2026 17:52:11 -0400
-Subject: [PATCH 1/7] Build OpenMW as a library on iOS
+Subject: [PATCH 1/9] Build OpenMW as a library on iOS
 
 iOS apps are provided by a host project, so build the engine as a shared
 library without a macOS app bundle, link the UIKit frameworks instead of
@@ -13,10 +13,10 @@ Cocoa, and skip the macOS packaging.
  3 files changed, 31 insertions(+), 9 deletions(-)
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index de3ed83178..553c6b76b2 100644
+index 857fd99253..67d2d5caea 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -584,15 +584,15 @@ include_directories(
+@@ -579,15 +579,15 @@ include_directories(
  )
  include_directories(".")
  
@@ -35,7 +35,7 @@ index de3ed83178..553c6b76b2 100644
      set(OPENMW_RESOURCES_ROOT ${OpenMW_BINARY_DIR})
  endif ()
  
-@@ -902,8 +902,8 @@ if (NOT APPLE AND OPENMW_DEPLOY_RUNTIME_DEPENDENCIES)
+@@ -886,8 +886,8 @@ if (NOT APPLE AND OPENMW_DEPLOY_RUNTIME_DEPENDENCIES)
      )
  endif ()
  
@@ -43,11 +43,11 @@ index de3ed83178..553c6b76b2 100644
 -if (APPLE)
 +# Apple bundling (macOS only, iOS apps are packaged by the embedding Xcode project)
 +if (APPLE AND NOT IOS)
-     if(CMAKE_VERSION VERSION_LESS 3.19)
-         message(FATAL_ERROR "macOS packaging requires CMake 3.19 or higher to sign macOS app bundles.")
+     if(CMAKE_OSX_ARCHITECTURES AND NOT (CMAKE_OSX_ARCHITECTURES STREQUAL "x86_64" OR CMAKE_OSX_ARCHITECTURES STREQUAL "arm64"))
+         message(FATAL_ERROR "Only x86_64 OR arm64 is accepted for CMAKE_OSX_ARCHITECTURES")
      endif()
 diff --git a/apps/openmw/CMakeLists.txt b/apps/openmw/CMakeLists.txt
-index f21b9d2ea5..21a86a9097 100644
+index 40e6897e3a..8180484714 100644
 --- a/apps/openmw/CMakeLists.txt
 +++ b/apps/openmw/CMakeLists.txt
 @@ -145,6 +145,11 @@ if(BUILD_OPENMW)
@@ -62,8 +62,8 @@ index f21b9d2ea5..21a86a9097 100644
      else()
          openmw_add_executable(openmw
              ${APPLE_BUNDLE_RESOURCES}
-@@ -243,7 +248,24 @@ if (UNIX AND NOT APPLE)
-     target_link_libraries(openmw-lib ${CMAKE_THREAD_LIBS_INIT})
+@@ -238,7 +243,24 @@ if (NOT UNIX)
+     target_link_libraries(openmw-lib ${SDL2MAIN_LIBRARY})
  endif()
  
 -if(APPLE AND BUILD_OPENMW)
@@ -89,7 +89,7 @@ index f21b9d2ea5..21a86a9097 100644
  
      set(OPENMW_RESOURCES_ROOT ${BUNDLE_RESOURCES_DIR})
 diff --git a/components/CMakeLists.txt b/components/CMakeLists.txt
-index 0d428d2e17..8c2c33737f 100644
+index 4fba8845d1..6a1db19cac 100644
 --- a/components/CMakeLists.txt
 +++ b/components/CMakeLists.txt
 @@ -1,9 +1,9 @@
@@ -104,7 +104,7 @@ index 0d428d2e17..8c2c33737f 100644
  
  # Version file
  set (VERSION_RESOURCE_FILE_IN "${OpenMW_SOURCE_DIR}/files/version.in")
-@@ -398,7 +398,7 @@ if(WIN32)
+@@ -415,7 +415,7 @@ if(WIN32)
          windowscrashmonitor
          windowscrashshm
      )

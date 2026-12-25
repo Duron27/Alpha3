@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Sat, 7 Nov 2026 00:49:23 -0500
-Subject: [PATCH] Live cells through seamless doors: the cell behind an open
- door is in the scene
+Subject: [PATCH 27/35] Live cells through seamless doors: the cell behind an
+ open door is in the scene
 
 The cell behind an open seamless door is loaded into the scene as a secondary cell, so NPCs there react, path to
 the door and come through. The patch's door transform maps positions between the two sides.
@@ -22,7 +22,7 @@ the door and come through. The patch's door transform maps positions between the
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  apps/openmw/mwmechanics/actors.cpp            |  25 +-
- apps/openmw/mwmechanics/aicombat.cpp          |  36 +-
+ apps/openmw/mwmechanics/aicombat.cpp          |  33 +-
  apps/openmw/mwmechanics/aicombataction.cpp    |   4 +-
  apps/openmw/mwmechanics/aifollow.cpp          |  12 +-
  apps/openmw/mwmechanics/aipackage.cpp         |  29 +-
@@ -36,22 +36,22 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  apps/openmw/mwrender/objects.hpp              |   6 +
  apps/openmw/mwrender/renderingmanager.cpp     |  23 +
  apps/openmw/mwrender/renderingmanager.hpp     |   5 +
- apps/openmw/mwsound/soundmanagerimp.cpp       |  27 +-
+ apps/openmw/mwsound/soundmanagerimp.cpp       |  36 +-
  apps/openmw/mwworld/projectilemanager.cpp     |  33 ++
  apps/openmw/mwworld/scene.cpp                 | 321 ++++++++++-
- apps/openmw/mwworld/scene.hpp                 |  35 ++
+ apps/openmw/mwworld/scene.hpp                 |  36 ++
  apps/openmw/mwworld/seamlessdoors.cpp         | 541 +++++++++++++++++-
  apps/openmw/mwworld/seamlessdoors.hpp         |  71 ++-
  apps/openmw/mwworld/weather.cpp               |  13 +
  apps/openmw/mwworld/worldimp.cpp              |  45 +-
  components/sceneutil/lightmanager.cpp         |  12 +-
- 24 files changed, 1263 insertions(+), 121 deletions(-)
+ 24 files changed, 1264 insertions(+), 127 deletions(-)
 
 diff --git a/apps/openmw/mwmechanics/actors.cpp b/apps/openmw/mwmechanics/actors.cpp
-index 7776a159f5..c305323a2d 100644
+index 7c5261df42..8cb052afa7 100644
 --- a/apps/openmw/mwmechanics/actors.cpp
 +++ b/apps/openmw/mwmechanics/actors.cpp
-@@ -25,6 +25,7 @@
+@@ -26,6 +26,7 @@
  #include "../mwworld/inventorystore.hpp"
  #include "../mwworld/player.hpp"
  #include "../mwworld/scene.hpp"
@@ -59,7 +59,7 @@ index 7776a159f5..c305323a2d 100644
  #include "../mwworld/worldmodel.hpp"
  
  #include "../mwbase/dialoguemanager.hpp"
-@@ -528,7 +529,8 @@ namespace MWMechanics
+@@ -549,7 +550,8 @@ namespace MWMechanics
              = static_cast<float>(actorStats.getAiSetting(AiSetting::Hello).getModified() * iGreetDistanceMultiplier);
  
          const MWWorld::Ptr player = getPlayer();
@@ -69,7 +69,7 @@ index 7776a159f5..c305323a2d 100644
          const osg::Vec3f actorPos(actor.getRefData().getPosition().asVec3());
          const osg::Vec3f dir = playerPos - actorPos;
          const float distSquared = dir.length2();
-@@ -795,7 +797,10 @@ namespace MWMechanics
+@@ -816,7 +818,10 @@ namespace MWMechanics
          // start combat with actor2.
          if (aggressive)
          {
@@ -81,7 +81,7 @@ index 7776a159f5..c305323a2d 100644
  
              if (los)
                  mechanicsManager->startCombat(actor1, actor2, &cachedAllies.getActorsSidingWith(actor2));
-@@ -1252,8 +1257,9 @@ namespace MWMechanics
+@@ -1278,8 +1283,9 @@ namespace MWMechanics
          if (ptr == player)
              return;
  
@@ -92,7 +92,7 @@ index 7776a159f5..c305323a2d 100644
          const int actorsProcessingRange = Settings::game().mActorsProcessingRange;
          if (dist > actorsProcessingRange)
          {
-@@ -1571,7 +1577,10 @@ namespace MWMechanics
+@@ -1597,7 +1603,10 @@ namespace MWMechanics
                  MWBase::LuaManager::ActorControls* luaControls
                      = MWBase::Environment::get().getLuaManager()->getActorControls(actor.getPtr());
  
@@ -104,7 +104,7 @@ index 7776a159f5..c305323a2d 100644
                  // AI processing is only done within given distance to the player.
                  const bool inProcessingRange = distSqr <= actorsProcessingRange * actorsProcessingRange;
  
-@@ -1688,7 +1697,9 @@ namespace MWMechanics
+@@ -1714,7 +1723,9 @@ namespace MWMechanics
              {
                  if (actor.isInvalid())
                      continue;
@@ -115,7 +115,7 @@ index 7776a159f5..c305323a2d 100644
                  const bool isPlayer = actor.getPtr() == player;
                  CreatureStats& stats = actor.getPtr().getClass().getCreatureStats(actor.getPtr());
                  // Actors with active AI should be able to move.
-@@ -1925,7 +1936,9 @@ namespace MWMechanics
+@@ -1951,7 +1962,9 @@ namespace MWMechanics
                  restoreDynamicStats(actor.getPtr(), hours, sleep);
  
              if ((!actor.getPtr().getRefData().getBaseNode())
@@ -127,7 +127,7 @@ index 7776a159f5..c305323a2d 100644
                  continue;
  
 diff --git a/apps/openmw/mwmechanics/aicombat.cpp b/apps/openmw/mwmechanics/aicombat.cpp
-index 02efd23f16..1c4208a699 100644
+index 7c688a8a54..47376895ce 100644
 --- a/apps/openmw/mwmechanics/aicombat.cpp
 +++ b/apps/openmw/mwmechanics/aicombat.cpp
 @@ -12,6 +12,7 @@
@@ -138,12 +138,11 @@ index 02efd23f16..1c4208a699 100644
  
  #include "../mwbase/dialoguemanager.hpp"
  #include "../mwbase/environment.hpp"
-@@ -155,19 +156,25 @@ namespace MWMechanics
+@@ -154,17 +155,24 @@ namespace MWMechanics
              {
                  // Update every frame. UpdateLOS uses a timer, so the LOS check does not happen every frame.
                  updateLOS(actor, target, duration, storage);
 -                const float targetReachedTolerance
-+                weapon = storage.mCurrentAction->getWeapon();
 +                storage.mCurrentAction->getCombatRange(isRangedCombat);
 +                float targetReachedTolerance
                      = storage.mLOS && !storage.mUseCustomDestination ? storage.mAttackRange : 0.0f;
@@ -165,13 +164,11 @@ index 02efd23f16..1c4208a699 100644
 +                if (isTargetReached && !throughDoor)
                      storage.mReadyToAttack = true;
  
--                weapon = storage.mCurrentAction->getWeapon();
 -                storage.mCurrentAction->getCombatRange(isRangedCombat);
--
                  if (!isRangedCombat && storage.mShouldApproach && storage.mReadyToAttack)
                  {
                      if (getDistanceToBounds(actor, target) > 64.f)
-@@ -189,7 +196,7 @@ namespace MWMechanics
+@@ -186,7 +194,7 @@ namespace MWMechanics
              {
                  MWBase::World* world = MWBase::Environment::get().getWorld();
                  const osg::Vec3f actorPos(actor.getRefData().getPosition().asVec3());
@@ -180,7 +177,7 @@ index 02efd23f16..1c4208a699 100644
                  const osg::Vec3f targetRelativePos = world->aimToTarget(actor, target, isRangedCombat);
                  storage.mMovement.mRotation[0] = getXAngleToDir(targetRelativePos);
                  // using targetRelativePos results in spastic movements since the head is animated
-@@ -287,7 +294,11 @@ namespace MWMechanics
+@@ -287,7 +295,11 @@ namespace MWMechanics
  
          ESM::Position pos = actor.getRefData().getPosition();
          const osg::Vec3f vActorPos(pos.asVec3());
@@ -193,7 +190,7 @@ index 02efd23f16..1c4208a699 100644
  
          float distToTarget = getDistanceToBounds(actor, target);
  
-@@ -305,7 +316,12 @@ namespace MWMechanics
+@@ -307,7 +319,12 @@ namespace MWMechanics
          // If actor uses custom destination it has to try to rebuild path because environment can change
          // (door is opened between actor and target) or target position has changed and current custom destination
          // is not good enough to attack target.
@@ -415,7 +412,7 @@ index 194275de5d..c50220149b 100644
  
          float dist = (targetPos - actorPos).length();
 diff --git a/apps/openmw/mwmechanics/mechanicsmanagerimp.cpp b/apps/openmw/mwmechanics/mechanicsmanagerimp.cpp
-index 2b2a663c31..30a0b33cf0 100644
+index 5d7b50cb72..4226350102 100644
 --- a/apps/openmw/mwmechanics/mechanicsmanagerimp.cpp
 +++ b/apps/openmw/mwmechanics/mechanicsmanagerimp.cpp
 @@ -1,5 +1,7 @@
@@ -535,7 +532,7 @@ index c14b9ddffd..9ebf623b1f 100644
              status = buildPathByNavigatorImpl(actor, startPoint, endPoint, agentBounds, flags, areaCosts, endTolerance,
                  pathType, checkpoints, std::back_inserter(mPath));
 diff --git a/apps/openmw/mwphysics/projectileconvexcallback.cpp b/apps/openmw/mwphysics/projectileconvexcallback.cpp
-index 913a3edb0c..08cbb52f67 100644
+index aea450f9dd..cdd10f9c4f 100644
 --- a/apps/openmw/mwphysics/projectileconvexcallback.cpp
 +++ b/apps/openmw/mwphysics/projectileconvexcallback.cpp
 @@ -4,6 +4,9 @@
@@ -547,10 +544,10 @@ index 913a3edb0c..08cbb52f67 100644
 +
  namespace MWPhysics
  {
-     btScalar ProjectileConvexCallback::addSingleResult(
+     bool ProjectileConvexCallback::needsCollision(btBroadphaseProxy* proxy) const
 @@ -18,6 +21,20 @@ namespace MWPhysics
-         if (hitObject == mMe)
-             return 1.f;
+     {
+         const auto* hitObject = result.m_hitCollisionObject;
  
 +        // Alpha3 live cells: through an open seamless door's doorway (its door and wall)
 +        {
@@ -688,10 +685,10 @@ index f67c1b1906..9f721f4a38 100644
          void updatePtr(const MWWorld::Ptr& old, const MWWorld::Ptr& cur);
  
 diff --git a/apps/openmw/mwrender/renderingmanager.cpp b/apps/openmw/mwrender/renderingmanager.cpp
-index 106b4df3bd..1ba8475969 100644
+index 848ac801d1..34a8e247ad 100644
 --- a/apps/openmw/mwrender/renderingmanager.cpp
 +++ b/apps/openmw/mwrender/renderingmanager.cpp
-@@ -621,6 +621,27 @@ namespace MWRender
+@@ -646,6 +646,27 @@ namespace MWRender
              mTerrain->loadCell(store->getCell()->getGridX(), store->getCell()->getGridY());
          }
      }
@@ -719,7 +716,7 @@ index 106b4df3bd..1ba8475969 100644
      void RenderingManager::removeCell(const MWWorld::CellStore* store)
      {
          mPathgrid->removeCell(store);
-@@ -766,6 +787,8 @@ namespace MWRender
+@@ -791,6 +812,8 @@ namespace MWRender
          float fogStart = mFog->getFogStart(false);
          float fogEnd = mFog->getFogEnd(false);
          osg::Vec4f fogColor = mFog->getFogColor(false);
@@ -729,10 +726,10 @@ index 106b4df3bd..1ba8475969 100644
          float fogUnderwaterStart = mFog->getFogStart(true);
          float fogUnderwaterEnd = mFog->getFogEnd(true);
 diff --git a/apps/openmw/mwrender/renderingmanager.hpp b/apps/openmw/mwrender/renderingmanager.hpp
-index fe76a39137..a3b31820ed 100644
+index 2d6a4b35d6..ff78ece974 100644
 --- a/apps/openmw/mwrender/renderingmanager.hpp
 +++ b/apps/openmw/mwrender/renderingmanager.hpp
-@@ -154,6 +154,11 @@ namespace MWRender
+@@ -162,6 +162,11 @@ namespace MWRender
          void addCell(const MWWorld::CellStore* store);
          void removeCell(const MWWorld::CellStore* store);
  
@@ -745,10 +742,10 @@ index fe76a39137..a3b31820ed 100644
  
          void updatePtr(const MWWorld::Ptr& old, const MWWorld::Ptr& updated);
 diff --git a/apps/openmw/mwsound/soundmanagerimp.cpp b/apps/openmw/mwsound/soundmanagerimp.cpp
-index e2ffefef9c..7c756170f7 100644
+index 97d52cbc2d..aa37ec9bd0 100644
 --- a/apps/openmw/mwsound/soundmanagerimp.cpp
 +++ b/apps/openmw/mwsound/soundmanagerimp.cpp
-@@ -32,6 +32,7 @@
+@@ -36,6 +36,7 @@
  #include "../mwworld/cellstore.hpp"
  #include "../mwworld/class.hpp"
  #include "../mwworld/esmstore.hpp"
@@ -756,21 +753,21 @@ index e2ffefef9c..7c756170f7 100644
  
  #include "../mwmechanics/actorutil.hpp"
  
-@@ -47,6 +48,22 @@
+@@ -51,6 +52,22 @@
  #include "soundoutput.hpp"
  #include "warmqueue.hpp"
  
 +namespace
 +{
 +    // Alpha3 live cells: a sound of something behind an open seamless door heard from where it is seen through it
-+    osg::Vec3f soundPosition(const MWWorld::ConstPtr& ptr, const osg::Vec3f& point)
++    glm::vec3 soundPosition(const MWWorld::ConstPtr& ptr, const osg::Vec3f& point)
 +    {
 +        if (!MWWorld::SeamlessDoors::anyLive())
-+            return point;
-+        return MWWorld::SeamlessDoors::pointFor(point, ptr, MWMechanics::getPlayer());
++            return Misc::Convert::toGlm(point);
++        return Misc::Convert::toGlm(MWWorld::SeamlessDoors::pointFor(point, ptr, MWMechanics::getPlayer()));
 +    }
 +
-+    osg::Vec3f soundPosition(const MWWorld::ConstPtr& ptr)
++    glm::vec3 soundPosition(const MWWorld::ConstPtr& ptr)
 +    {
 +        return soundPosition(ptr, ptr.getRefData().getPosition().asVec3());
 +    }
@@ -779,53 +776,69 @@ index e2ffefef9c..7c756170f7 100644
  namespace MWSound
  {
      namespace
-@@ -368,7 +385,7 @@ namespace MWSound
+@@ -64,12 +81,6 @@ namespace MWSound
+         constexpr float sAmbientFadeInDuration = 2.f;
+         constexpr float sAmbientFadeOutDuration = 10.f;
+ 
+-        glm::vec3 getHeadPosition(const MWBase::World& world, const MWWorld::ConstPtr& actor)
+-        {
+-            // The translation is the last column of the glm matrix (the last row of the osg one).
+-            return glm::vec3(Misc::Convert::toGlm(world.getActorHeadTransform(actor))[3]);
+-        }
+-
+         WaterSoundUpdaterSettings makeWaterSoundUpdaterSettings()
+         {
+             WaterSoundUpdaterSettings settings;
+@@ -383,7 +394,7 @@ namespace MWSound
              return;
  
          MWBase::World* world = MWBase::Environment::get().getWorld();
--        const osg::Vec3f pos = world->getActorHeadTransform(ptr).getTrans();
-+        const osg::Vec3f pos = soundPosition(ptr, world->getActorHeadTransform(ptr).getTrans());
+-        const glm::vec3 pos = getHeadPosition(*world, ptr);
++        const glm::vec3 pos = soundPosition(ptr, world->getActorHeadTransform(ptr).getTrans());
  
          stopSay(ptr);
          StreamPtr sound = playVoice(std::move(decoder), pos, (ptr == MWMechanics::getPlayer()));
-@@ -497,7 +514,7 @@ namespace MWSound
+@@ -512,8 +523,7 @@ namespace MWSound
          if (!mOutput->isInitialized())
              return true;
  
--        const osg::Vec3f objpos(ptr.getRefData().getPosition().asVec3());
-+        const osg::Vec3f objpos(soundPosition(ptr));
-         const float squaredDist = (mListenerPos - objpos).length2();
+-        const float squaredDist
+-            = Misc::distance2(mListenerPos, Misc::Convert::toGlm(ptr.getRefData().getPosition().asVec3()));
++        const float squaredDist = Misc::distance2(mListenerPos, soundPosition(ptr));
          if ((mode & PlayMode::RemoveAtDistance) && squaredDist > sSoundCullDistance * sSoundCullDistance)
              return true;
-@@ -569,7 +586,7 @@ namespace MWSound
+ 
+@@ -584,7 +594,7 @@ namespace MWSound
          // Only one copy of given sound can be played at time on ptr, so stop previous copy
          stopSound(sfx, ptr);
  
--        const osg::Vec3f objpos(ptr.getRefData().getPosition().asVec3());
-+        const osg::Vec3f objpos(soundPosition(ptr));
-         const float squaredDist = (mListenerPos - objpos).length2();
+-        const glm::vec3 objpos = Misc::Convert::toGlm(ptr.getRefData().getPosition().asVec3());
++        const glm::vec3 objpos = soundPosition(ptr);
+         const float squaredDist = Misc::distance2(mListenerPos, objpos);
  
          bool played;
-@@ -1121,7 +1138,7 @@ namespace MWSound
+@@ -1247,8 +1257,7 @@ namespace MWSound
                      if (!ptr.isEmpty())
                      {
-                         sound->setLastPosition(sound->getPosition());
--                        sound->setPosition(ptr.getRefData().getPosition().asVec3());
-+                        sound->setPosition(soundPosition(ptr));
                          MWBase::World* world = MWBase::Environment::get().getWorld();
-                         sound->setVelocity(
-                             (sound->getPosition() - sound->getLastPosition()) / world->getPhysicsFrameRateDt());
-@@ -1163,7 +1180,7 @@ namespace MWSound
+-                        sound->moveTo(Misc::Convert::toGlm(ptr.getRefData().getPosition().asVec3()),
+-                            world->getPhysicsFrameRateDt());
++                        sound->moveTo(soundPosition(ptr), world->getPhysicsFrameRateDt());
+                     }
+ 
+                     cull3DSound(sound);
+@@ -1288,7 +1297,8 @@ namespace MWSound
+                 if (!ptr.isEmpty())
                  {
-                     sound->setLastPosition(sound->getPosition());
                      MWBase::World* world = MWBase::Environment::get().getWorld();
--                    sound->setPosition(world->getActorHeadTransform(ptr).getTrans());
-+                    sound->setPosition(soundPosition(ptr, world->getActorHeadTransform(ptr).getTrans()));
-                     sound->setVelocity(
-                         (sound->getPosition() - sound->getLastPosition()) / world->getPhysicsFrameRateDt());
+-                    sound->moveTo(getHeadPosition(*world, ptr), world->getPhysicsFrameRateDt());
++                    sound->moveTo(soundPosition(ptr, world->getActorHeadTransform(ptr).getTrans()),
++                        world->getPhysicsFrameRateDt());
                  }
+ 
+                 cull3DSound(sound);
 diff --git a/apps/openmw/mwworld/projectilemanager.cpp b/apps/openmw/mwworld/projectilemanager.cpp
-index f653184aa1..c272c1886d 100644
+index 2ec9068e90..d565b1f594 100644
 --- a/apps/openmw/mwworld/projectilemanager.cpp
 +++ b/apps/openmw/mwworld/projectilemanager.cpp
 @@ -39,6 +39,7 @@
@@ -883,10 +896,10 @@ index f653184aa1..c272c1886d 100644
              projectile->setVelocity(projectileState.mVelocity);
  
 diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
-index 8d08420872..90fc8bcfd1 100644
+index 1c911af020..3af1ca46da 100644
 --- a/apps/openmw/mwworld/scene.cpp
 +++ b/apps/openmw/mwworld/scene.cpp
-@@ -382,6 +382,11 @@ namespace MWWorld
+@@ -386,6 +386,11 @@ namespace MWWorld
  
      void Scene::unloadCell(CellStore* cell, const DetourNavigator::UpdateGuard* navigatorUpdateGuard)
      {
@@ -898,7 +911,7 @@ index 8d08420872..90fc8bcfd1 100644
          if (mActiveCells.find(cell) == mActiveCells.end())
              return;
          Log(Debug::Info) << "Unloading cell " << cell->getCell()->getDescription();
-@@ -450,9 +455,10 @@ namespace MWWorld
+@@ -454,9 +459,10 @@ namespace MWWorld
          using DetourNavigator::HeightfieldShape;
  
          assert(mActiveCells.find(&cell) == mActiveCells.end());
@@ -911,7 +924,7 @@ index 8d08420872..90fc8bcfd1 100644
  
          const int cellX = cell.getCell()->getGridX();
          const int cellY = cell.getCell()->getGridY();
-@@ -478,7 +484,7 @@ namespace MWWorld
+@@ -482,7 +488,7 @@ namespace MWWorld
                  mPhysics->addHeightField(defaultHeight.data(), cellX, cellY, worldsize, verts,
                      ESM::Land::DEFAULT_HEIGHT, ESM::Land::DEFAULT_HEIGHT, std::move(land));
              }
@@ -920,7 +933,7 @@ index 8d08420872..90fc8bcfd1 100644
              {
                  const osg::Vec2i cellPosition(cellX, cellY);
                  const HeightfieldShape shape = [&]() -> HeightfieldShape {
-@@ -500,14 +506,15 @@ namespace MWWorld
+@@ -504,14 +510,15 @@ namespace MWWorld
              }
          }
  
@@ -943,7 +956,7 @@ index 8d08420872..90fc8bcfd1 100644
  
          // register local scripts
          // do this before insertCell, to make sure we don't add scripts from levelled creature spawning twice
-@@ -519,8 +526,22 @@ namespace MWWorld
+@@ -523,8 +530,22 @@ namespace MWWorld
          mLoadPosition = position;
          insertCell(cell, loadingListener, navigatorUpdateGuard);
  
@@ -966,7 +979,7 @@ index 8d08420872..90fc8bcfd1 100644
          MWBase::Environment::get().getWindowManager()->addCell(&cell);
          bool waterEnabled = cellVariant.hasWater() || cell.isExterior();
          float waterLevel = cell.getWaterLevel();
-@@ -547,12 +568,202 @@ namespace MWWorld
+@@ -551,12 +572,202 @@ namespace MWWorld
  
          if (!cell.isExterior() && !cellVariant.isQuasiExterior())
              mRendering.configureAmbient(cellVariant);
@@ -1170,7 +1183,7 @@ index 8d08420872..90fc8bcfd1 100644
          auto navigatorUpdateGuard = mNavigator.makeUpdateGuard();
          for (auto iter = mActiveCells.begin(); iter != mActiveCells.end();)
          {
-@@ -642,6 +853,24 @@ namespace MWWorld
+@@ -646,6 +857,24 @@ namespace MWWorld
          const int playerCellX = playerCellIndex.mX;
          const int playerCellY = playerCellIndex.mY;
  
@@ -1195,7 +1208,7 @@ index 8d08420872..90fc8bcfd1 100644
          for (auto iter = mActiveCells.begin(); iter != mActiveCells.end();)
          {
              auto* cell = *iter++;
-@@ -652,9 +881,11 @@ namespace MWWorld
+@@ -656,9 +885,11 @@ namespace MWWorld
                  if (dx > halfGridSize || dy > halfGridSize)
                      unloadCell(cell, navigatorUpdateGuard.get());
              }
@@ -1208,7 +1221,7 @@ index 8d08420872..90fc8bcfd1 100644
  
          const DetourNavigator::CellGridBounds cellGridBounds{
              .mCenter = osg::Vec2i(playerCellX, playerCellY),
-@@ -681,6 +912,27 @@ namespace MWWorld
+@@ -685,6 +916,27 @@ namespace MWWorld
  
          addPostponedPhysicsObjects();
  
@@ -1236,7 +1249,7 @@ index 8d08420872..90fc8bcfd1 100644
          std::size_t refsToLoad = 0;
          std::vector<std::pair<int, int>> cellsPositionsToLoad;
          iterateOverCellsAround(playerCellX, playerCellY, mHalfGridSize, [&](int x, int y) {
-@@ -977,12 +1229,23 @@ namespace MWWorld
+@@ -983,12 +1235,23 @@ namespace MWWorld
  
          auto navigatorUpdateGuard = mNavigator.makeUpdateGuard();
  
@@ -1262,7 +1275,7 @@ index 8d08420872..90fc8bcfd1 100644
          assert(mActiveCells.empty());
  
          loadingListener->setProgressRange(cell.count());
-@@ -992,7 +1255,10 @@ namespace MWWorld
+@@ -998,7 +1261,10 @@ namespace MWWorld
  
          // Load cell.
          mPagedRefs.clear();
@@ -1274,7 +1287,7 @@ index 8d08420872..90fc8bcfd1 100644
  
          navigatorUpdateGuard.reset();
  
-@@ -1071,11 +1337,16 @@ namespace MWWorld
+@@ -1080,11 +1346,16 @@ namespace MWWorld
                      < (b.second.getRefData().getPosition().asVec3() - centre).length2();
              });
          }
@@ -1295,7 +1308,7 @@ index 8d08420872..90fc8bcfd1 100644
      }
  
      void Scene::insertDeferredObjects()
-@@ -1091,13 +1362,17 @@ namespace MWWorld
+@@ -1100,13 +1371,17 @@ namespace MWWorld
          {
              auto& [cell, ptr] = mDeferredObjects[done++];
              // gone, hidden, or put in the scene meanwhile (a script enabling it)
@@ -1316,7 +1329,7 @@ index 8d08420872..90fc8bcfd1 100644
              }
              catch (const std::exception& e)
              {
-@@ -1165,7 +1440,7 @@ namespace MWWorld
+@@ -1174,7 +1449,7 @@ namespace MWWorld
  
      bool Scene::isCellActive(const CellStore& cell)
      {
@@ -1326,18 +1339,19 @@ index 8d08420872..90fc8bcfd1 100644
  
      class PreloadMeshItem : public SceneUtil::WorkItem
 diff --git a/apps/openmw/mwworld/scene.hpp b/apps/openmw/mwworld/scene.hpp
-index 65d5c548b4..cd43286f09 100644
+index 92422f8020..cd43286f09 100644
 --- a/apps/openmw/mwworld/scene.hpp
 +++ b/apps/openmw/mwworld/scene.hpp
-@@ -3,6 +3,7 @@
+@@ -3,6 +3,8 @@
  
  #include <osg/Vec2i>
  #include <osg/Vec4i>
 +#include <osg/Group>
- #include <osg/ref_ptr>
++#include <osg/ref_ptr>
  
  #include "positioncellgrid.hpp"
-@@ -150,6 +151,25 @@ namespace MWWorld
+ #include "ptr.hpp"
+@@ -149,6 +151,25 @@ namespace MWWorld
          void loadCell(CellStore& cell, Loading::Listener* loadingListener, bool respawn, const osg::Vec3f& position,
              const DetourNavigator::UpdateGuard* navigatorUpdateGuard);
  
@@ -1363,7 +1377,7 @@ index 65d5c548b4..cd43286f09 100644
      public:
          Scene(MWWorld::World& world, MWRender::RenderingManager& rendering, MWPhysics::PhysicsSystem* physics,
              DetourNavigator::Navigator& navigator);
-@@ -207,6 +227,21 @@ namespace MWWorld
+@@ -206,6 +227,21 @@ namespace MWWorld
  
          bool isCellActive(const CellStore& cell);
  
@@ -2232,10 +2246,10 @@ index 2f9e866262..de3418ad94 100644
          // the doorway: its middle at the floor, its normal toward this side, the horizontal across it
          osg::Vec3f mCentre;
 diff --git a/apps/openmw/mwworld/weather.cpp b/apps/openmw/mwworld/weather.cpp
-index 8cbe8fc14b..c75f00f614 100644
+index 86c6b3fd02..26270bd1d6 100644
 --- a/apps/openmw/mwworld/weather.cpp
 +++ b/apps/openmw/mwworld/weather.cpp
-@@ -917,6 +917,19 @@ namespace MWWorld
+@@ -876,6 +876,19 @@ namespace MWWorld
              {
                  Alpha3::setOutsideLight(
                      outside->mFogColor, outside->mSkyColor, outside->mAmbientColor, outside->mSunColor);
@@ -2256,10 +2270,10 @@ index 8cbe8fc14b..c75f00f614 100644
                      std::string(outside->mNextCloudTexture.value()), outside->mCloudBlendFactor,
                      outside->mCloudSpeed, paused ? 0.f : duration);
 diff --git a/apps/openmw/mwworld/worldimp.cpp b/apps/openmw/mwworld/worldimp.cpp
-index 2804b71c8f..3099321c49 100644
+index a3e7450159..71837650dc 100644
 --- a/apps/openmw/mwworld/worldimp.cpp
 +++ b/apps/openmw/mwworld/worldimp.cpp
-@@ -368,6 +368,10 @@ namespace MWWorld
+@@ -389,6 +389,10 @@ namespace MWWorld
  
      void World::clear()
      {
@@ -2270,7 +2284,7 @@ index 2804b71c8f..3099321c49 100644
          mWeatherManager->clear();
          mRendering->clear();
          mProjectileManager->clear();
-@@ -1043,7 +1047,7 @@ namespace MWWorld
+@@ -1056,7 +1060,7 @@ namespace MWWorld
                  }
                  else
                  {
@@ -2279,7 +2293,7 @@ index 2804b71c8f..3099321c49 100644
                          mWorldScene->changePlayerCell(*newCell, pos, false);
                      else
                          mWorldScene->changeToExteriorCell(newCell->getCell()->getId(), pos, false);
-@@ -2567,6 +2571,42 @@ namespace MWWorld
+@@ -2573,6 +2577,42 @@ namespace MWWorld
          if (!targetActor.getRefData().getBaseNode() || !actor.getRefData().getBaseNode())
              return false; // not in active cell
  
@@ -2322,7 +2336,7 @@ index 2804b71c8f..3099321c49 100644
          return mPhysics->getLineOfSight(actor, targetActor);
      }
  
-@@ -3717,7 +3757,8 @@ namespace MWWorld
+@@ -3726,7 +3766,8 @@ namespace MWWorld
          osg::Vec3f weaponPos = actor.getRefData().getPosition().asVec3();
          float heightRatio = isRangedCombat ? 2.f * Constants::TorsoHeight : 1.f;
          weaponPos.z() += mPhysics->getHalfExtents(actor).z() * heightRatio;

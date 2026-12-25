@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Tue, 27 Oct 2026 09:46:54 -0400
-Subject: [PATCH 15/17] ESM: the readers cache keeps more content files open
+Subject: [PATCH 15/35] ESM: the readers cache keeps more content files open
  where the process may
 
 With a few hundred content files, 100 open readers made loading a cell close files and open them again (headers read

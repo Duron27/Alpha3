@@ -10,7 +10,7 @@ handlers they need, animation.setHeadPitch, animation.setMovementOverride (avata
 sent), and text edit additions. The new files (sockets, client mods, the bindings, the Lua mod, the server) and their
 build registration live in support/multiplayer, which copies them into the tree.
 ---
- apps/openmw/main.cpp                    |  45 ++++++
+ apps/openmw/main.cpp                    |  47 +++++-
  apps/openmw/mwbase/luamanager.hpp       |  11 ++
  apps/openmw/mwbase/windowmanager.hpp    |   6 +
  apps/openmw/mwgui/mainmenu.cpp          |  53 ++++++-
@@ -31,10 +31,10 @@ build registration live in support/multiplayer, which copies them into the tree.
  apps/openmw/mwrender/animation.hpp      |  13 ++
  components/lua_ui/textedit.cpp          |  22 ++-
  components/lua_ui/textedit.hpp          |   5 +
- 21 files changed, 516 insertions(+), 26 deletions(-)
+ 21 files changed, 517 insertions(+), 27 deletions(-)
 
 diff --git a/apps/openmw/main.cpp b/apps/openmw/main.cpp
-index 70e48e0cfc..034b705e69 100644
+index 01f181639f..b33bf15c90 100644
 --- a/apps/openmw/main.cpp
 +++ b/apps/openmw/main.cpp
 @@ -2,6 +2,7 @@
@@ -53,9 +53,9 @@ index 70e48e0cfc..034b705e69 100644
  #include <filesystem>
  
  #if (defined(__APPLE__) || defined(__linux) || defined(__unix) || defined(__posix))
-@@ -90,6 +92,15 @@ bool parseOptions(int argc, char** argv, OMW::Engine& engine, Files::Configurati
- 
-     cfgMgr.filterOutNonExistingPaths(dataDirs);
+@@ -88,6 +90,15 @@ bool parseOptions(int argc, char** argv, OMW::Engine& engine, Files::Configurati
+     if (!local.empty())
+         dataDirs.push_back(std::move(local));
  
 +    // Client mods handed out by servers (multiplayer): installed under the user data folder, loaded like built-in
 +    // scripts
@@ -69,10 +69,12 @@ index 70e48e0cfc..034b705e69 100644
      engine.setResourceDir(variables["resources"]
                                .as<Files::MaybeQuotedPath>()
                                .u8string()); // This call to u8string is redundant, but required to build on MSVC 14.26
-@@ -111,6 +122,32 @@ bool parseOptions(int argc, char** argv, OMW::Engine& engine, Files::Configurati
+@@ -107,7 +118,33 @@ bool parseOptions(int argc, char** argv, OMW::Engine& engine, Files::Configurati
+         return false;
      }
      engine.addContentFile("builtin.omwscripts");
-     std::set<std::string> contentDedupe{ "builtin.omwscripts" };
+-    std::set<std::string_view> contentDedupe{ "builtin.omwscripts" };
++    std::set<std::string> contentDedupe{ "builtin.omwscripts" };
 +    // Other built-in script lists (resources/vfs/*.omwscripts, e.g. the multiplayer mod's mp.omwscripts). They are
 +    // separate files so that a file of the same name in a client mod folder, which comes later in the data directories,
 +    // replaces them.
@@ -102,7 +104,7 @@ index 70e48e0cfc..034b705e69 100644
      for (const auto& contentFile : content)
      {
          if (!contentDedupe.insert(contentFile).second)
-@@ -229,6 +266,14 @@ int runApplication(int argc, char* argv[])
+@@ -225,6 +262,14 @@ int runApplication(int argc, char* argv[])
              return 1;
  
          engine->go();
@@ -140,7 +142,7 @@ index 81606c3fba..e938c4cb57 100644
          virtual void savePermanentStorage(const std::filesystem::path& userConfigPath) = 0;
          virtual void applyMagicEffects(ESM::RefId id, const MWWorld::Ptr& caster, ESM::RefNum item,
 diff --git a/apps/openmw/mwbase/windowmanager.hpp b/apps/openmw/mwbase/windowmanager.hpp
-index 4c1caea94d..82a5ace4bc 100644
+index 9df006ed3e..127be4655e 100644
 --- a/apps/openmw/mwbase/windowmanager.hpp
 +++ b/apps/openmw/mwbase/windowmanager.hpp
 @@ -13,6 +13,9 @@
@@ -276,10 +278,10 @@ index 29270e42db..fc4ab026eb 100644
          void onExitConfirmed();
  
 diff --git a/apps/openmw/mwgui/mapwindow.cpp b/apps/openmw/mwgui/mapwindow.cpp
-index 81eab4bb48..9bca394b2a 100644
+index 7449b8bf58..1648dbbbaa 100644
 --- a/apps/openmw/mwgui/mapwindow.cpp
 +++ b/apps/openmw/mwgui/mapwindow.cpp
-@@ -157,6 +157,62 @@ namespace MWGui
+@@ -154,6 +154,62 @@ namespace MWGui
          eventMarkersChanged();
      }
  
@@ -342,7 +344,7 @@ index 81eab4bb48..9bca394b2a 100644
      CustomMarkerCollection::ContainerType::const_iterator CustomMarkerCollection::begin() const
      {
          return mMarkers.begin();
-@@ -186,11 +242,13 @@ namespace MWGui
+@@ -183,11 +239,13 @@ namespace MWGui
          , mCustomMarkers(markers)
      {
          mCustomMarkers.eventMarkersChanged += MyGUI::newDelegate(this, &LocalMapBase::updateCustomMarkers);
@@ -356,7 +358,7 @@ index 81eab4bb48..9bca394b2a 100644
      }
  
      MWGui::LocalMapBase::MapEntry& LocalMapBase::addMapEntry()
-@@ -338,24 +396,45 @@ namespace MWGui
+@@ -335,24 +393,45 @@ namespace MWGui
          mCustomMarkerWidgets.clear();
          if (!mActiveCell)
              return;
@@ -416,7 +418,7 @@ index 81eab4bb48..9bca394b2a 100644
          };
          if (mActiveCell->isExterior())
          {
-@@ -364,16 +443,39 @@ namespace MWGui
+@@ -361,16 +440,39 @@ namespace MWGui
                  for (int y = mGrid.top; y <= mGrid.bottom; ++y)
                  {
                      ESM::RefId cellRefId = getCellIdInWorldSpace(*mActiveCell, x, y);
@@ -458,7 +460,7 @@ index 81eab4bb48..9bca394b2a 100644
      void LocalMapBase::setActiveCell(const MWWorld::Cell& cell)
      {
          if (&cell == mActiveCell)
-@@ -897,6 +999,8 @@ namespace MWGui
+@@ -887,6 +989,8 @@ namespace MWGui
  
      void MapWindow::onCustomMarkerDoubleClicked(MyGUI::Widget* sender)
      {
@@ -467,7 +469,7 @@ index 81eab4bb48..9bca394b2a 100644
          mEditingMarker = *sender->getUserData<ESM::CustomMarker>();
          mEditNoteDialog.setText(mEditingMarker.mNote);
          mEditNoteDialog.showDeleteButton(true);
-@@ -1195,6 +1299,7 @@ namespace MWGui
+@@ -1185,6 +1289,7 @@ namespace MWGui
          int height = static_cast<int>(mGlobalMapRender->getHeight() * mGlobalMapZoom);
          mGlobalMap->setCanvasSize(width, height);
          mGlobalMapImage->setSize(width, height);
@@ -475,7 +477,7 @@ index 81eab4bb48..9bca394b2a 100644
      }
  
      void MapWindow::worldPosToGlobalMapImageSpace(float x, float y, float& imageX, float& imageY) const
-@@ -1207,12 +1312,64 @@ namespace MWGui
+@@ -1197,12 +1302,64 @@ namespace MWGui
      void MapWindow::updateCustomMarkers()
      {
          LocalMapBase::updateCustomMarkers();
@@ -540,7 +542,7 @@ index 81eab4bb48..9bca394b2a 100644
      void MapWindow::onDragStart(MyGUI::Widget* /*sender*/, int left, int top, MyGUI::MouseButton id)
      {
          if (id != MyGUI::MouseButton::Left)
-@@ -1350,6 +1507,10 @@ namespace MWGui
+@@ -1339,6 +1496,10 @@ namespace MWGui
              MyGUI::Gui::getInstance().destroyWidget(widgetPair.first.widget);
          mGlobalMapMarkers.clear();
          mGlobalMapMarkersByName.clear();
@@ -552,21 +554,22 @@ index 81eab4bb48..9bca394b2a 100644
  
      void MapWindow::write(ESM::ESMWriter& writer, Loading::Listener& progress)
 diff --git a/apps/openmw/mwgui/mapwindow.hpp b/apps/openmw/mwgui/mapwindow.hpp
-index aef8e34fb4..db3fa38d80 100644
+index ed45044664..db51b9a883 100644
 --- a/apps/openmw/mwgui/mapwindow.hpp
 +++ b/apps/openmw/mwgui/mapwindow.hpp
-@@ -2,7 +2,10 @@
+@@ -2,8 +2,11 @@
  #define MWGUI_MAPWINDOW_H
  
  #include <cstdint>
 +#include <map>
  #include <memory>
+ #include <optional>
 +#include <string_view>
 +#include <tuple>
  
  #include <osg/Vec2f>
  
-@@ -13,6 +16,8 @@
+@@ -14,6 +17,8 @@
  #include <components/esm3/custommarkerstate.hpp>
  #include <components/misc/constants.hpp>
  
@@ -575,7 +578,7 @@ index aef8e34fb4..db3fa38d80 100644
  namespace MWRender
  {
      class GlobalMap;
-@@ -65,11 +70,25 @@ namespace MWGui
+@@ -66,11 +71,25 @@ namespace MWGui
  
          RangeType getMarkers(const ESM::RefId& cellId) const;
  
@@ -601,7 +604,7 @@ index aef8e34fb4..db3fa38d80 100644
      };
  
      class LocalMapBase
-@@ -157,6 +176,7 @@ namespace MWGui
+@@ -159,6 +178,7 @@ namespace MWGui
          std::vector<MarkerWidget*>& currentDoorMarkersWidgets();
  
          virtual void updateCustomMarkers();
@@ -609,7 +612,7 @@ index aef8e34fb4..db3fa38d80 100644
  
          void applyFogOfWar();
  
-@@ -257,6 +277,7 @@ namespace MWGui
+@@ -259,6 +279,7 @@ namespace MWGui
          void onFrame(float dt) override;
  
          void updateCustomMarkers() override;
@@ -617,7 +620,7 @@ index aef8e34fb4..db3fa38d80 100644
  
          /// Clear all savegame-specific data
          void clear() override;
-@@ -302,6 +323,9 @@ namespace MWGui
+@@ -304,6 +325,9 @@ namespace MWGui
          MyGUI::ImageBox* mGlobalMapOverlay;
          MyGUI::ImageBox* mPlayerArrowLocal;
          MyGUI::ImageBox* mPlayerArrowGlobal;
@@ -628,10 +631,10 @@ index aef8e34fb4..db3fa38d80 100644
          MyGUI::IntPoint mLastDragPos;
  
 diff --git a/apps/openmw/mwgui/windowmanagerimp.cpp b/apps/openmw/mwgui/windowmanagerimp.cpp
-index e15b6f35e1..18b358edb2 100644
+index 44bbde6a03..b003939f1e 100644
 --- a/apps/openmw/mwgui/windowmanagerimp.cpp
 +++ b/apps/openmw/mwgui/windowmanagerimp.cpp
-@@ -51,6 +51,7 @@
+@@ -53,6 +53,7 @@
  
  #include <components/l10n/manager.hpp>
  
@@ -639,7 +642,7 @@ index e15b6f35e1..18b358edb2 100644
  #include <components/lua_ui/util.hpp>
  #include <components/lua_ui/widget.hpp>
  
-@@ -247,6 +248,7 @@ namespace MWGui
+@@ -252,6 +253,7 @@ namespace MWGui
          SpellView::registerComponents();
          Gui::registerAllWidgets();
          LuaUi::registerAllWidgets();
@@ -647,7 +650,7 @@ index e15b6f35e1..18b358edb2 100644
  
          MyGUI::FactoryManager::getInstance().registerFactory<MWGui::Controllers::ControllerFollowMouse>("Controller");
  
-@@ -1169,6 +1171,11 @@ namespace MWGui
+@@ -1164,6 +1166,11 @@ namespace MWGui
          mHud->setMinimapVisible(visible);
      }
  
@@ -660,10 +663,10 @@ index e15b6f35e1..18b358edb2 100644
      {
          mMap->toggleFogOfWar();
 diff --git a/apps/openmw/mwgui/windowmanagerimp.hpp b/apps/openmw/mwgui/windowmanagerimp.hpp
-index afd00ca7e7..0ff0d45464 100644
+index 92f223a3a6..a93062f634 100644
 --- a/apps/openmw/mwgui/windowmanagerimp.hpp
 +++ b/apps/openmw/mwgui/windowmanagerimp.hpp
-@@ -218,6 +218,7 @@ namespace MWGui
+@@ -221,6 +221,7 @@ namespace MWGui
          float getScalingFactor() const override;
  
          bool toggleFogOfWar() override;
@@ -672,10 +675,10 @@ index afd00ca7e7..0ff0d45464 100644
          bool getFullHelp() const override;
  
 diff --git a/apps/openmw/mwlua/animationbindings.cpp b/apps/openmw/mwlua/animationbindings.cpp
-index 6740204aad..26a6734717 100644
+index f723de9350..f6fa1cb69f 100644
 --- a/apps/openmw/mwlua/animationbindings.cpp
 +++ b/apps/openmw/mwlua/animationbindings.cpp
-@@ -154,6 +154,22 @@ namespace MWLua
+@@ -155,6 +155,22 @@ namespace MWLua
          api["isLoopingAnimation"] = [](const LObject& object, std::string_view groupname) {
              return getConstAnimationOrThrow(object)->isLoopingAnimation(groupname);
          };
@@ -699,7 +702,7 @@ index 6740204aad..26a6734717 100644
              return getMutableAnimationOrThrow(object)->disable(groupname);
          };
 diff --git a/apps/openmw/mwlua/globalscripts.hpp b/apps/openmw/mwlua/globalscripts.hpp
-index e1004bb478..4979fad449 100644
+index 7cc5914cfd..2ba8f05aa9 100644
 --- a/apps/openmw/mwlua/globalscripts.hpp
 +++ b/apps/openmw/mwlua/globalscripts.hpp
 @@ -18,9 +18,10 @@ namespace MWLua
@@ -763,10 +766,10 @@ index dc20205cbe..32b0559061 100644
              { "openmw.types", initTypesPackage(context) },
              { "openmw.world", initWorldPackage(context) },
 diff --git a/apps/openmw/mwlua/luamanagerimp.cpp b/apps/openmw/mwlua/luamanagerimp.cpp
-index d02bf2e1e2..4f90dd27e2 100644
+index ec8cc24df9..05d58e73a3 100644
 --- a/apps/openmw/mwlua/luamanagerimp.cpp
 +++ b/apps/openmw/mwlua/luamanagerimp.cpp
-@@ -302,6 +302,28 @@ namespace MWLua
+@@ -304,6 +304,28 @@ namespace MWLua
  
              // Run engine handlers
              mEngineEvents.callEngineHandlers();
@@ -795,7 +798,7 @@ index d02bf2e1e2..4f90dd27e2 100644
              bool isPaused = timeManager.isPaused();
  
              float frameDuration = MWBase::Environment::get().getFrameDuration();
-@@ -433,6 +455,7 @@ namespace MWLua
+@@ -435,6 +457,7 @@ namespace MWLua
          mActiveLocalScripts.clear();
          mLuaEvents.clear();
          mEngineEvents.clear();
@@ -803,7 +806,7 @@ index d02bf2e1e2..4f90dd27e2 100644
          mInputEvents.clear();
          mMenuInputEvents.clear();
          mObjectLists.clear();
-@@ -502,6 +525,20 @@ namespace MWLua
+@@ -505,6 +528,20 @@ namespace MWLua
          mMenuScripts.stateChanged();
      }
  
@@ -907,10 +910,10 @@ index c8a062b192..6d1e7d7b49 100644
  }
  
 diff --git a/apps/openmw/mwlua/uibindings.cpp b/apps/openmw/mwlua/uibindings.cpp
-index b9cac05dce..65cec6abe0 100644
+index 6a3a07cbfb..eb57797dde 100644
 --- a/apps/openmw/mwlua/uibindings.cpp
 +++ b/apps/openmw/mwlua/uibindings.cpp
-@@ -21,6 +21,8 @@
+@@ -24,6 +24,8 @@
  
  #include <cmath>
  #include <numbers>
@@ -919,7 +922,7 @@ index b9cac05dce..65cec6abe0 100644
  
  #include "context.hpp"
  #include "luamanagerimp.hpp"
-@@ -119,6 +121,57 @@ namespace MWLua
+@@ -131,6 +133,57 @@ namespace MWLua
          };
          api["_isHudVisible"] = []() -> bool { return MWBase::Environment::get().getWindowManager()->isHudVisible(); };
          api["_getDefaultFontSize"] = []() -> int { return Settings::gui().mFontSize; };
@@ -978,10 +981,10 @@ index b9cac05dce..65cec6abe0 100644
              = [luaManager = context.mLuaManager](std::string_view message, const sol::optional<sol::table>& options) {
                    MWGui::ShowInDialogueMode mode = MWGui::ShowInDialogueMode_IfPossible;
 diff --git a/apps/openmw/mwmechanics/character.cpp b/apps/openmw/mwmechanics/character.cpp
-index f492284d0c..1bd5177f4a 100644
+index c1f2888051..3a0739e036 100644
 --- a/apps/openmw/mwmechanics/character.cpp
 +++ b/apps/openmw/mwmechanics/character.cpp
-@@ -2506,6 +2506,14 @@ namespace MWMechanics
+@@ -2535,6 +2535,14 @@ namespace MWMechanics
  
              movement.x() *= scale;
              movement.y() *= scale;
@@ -996,7 +999,7 @@ index f492284d0c..1bd5177f4a 100644
              world->queueMovement(mPtr, movement);
          }
  
-@@ -3168,6 +3176,12 @@ namespace MWMechanics
+@@ -3185,6 +3193,12 @@ namespace MWMechanics
              xAngleRadians = std::asin(direction.z());
          }
  
@@ -1010,10 +1013,10 @@ index f492284d0c..1bd5177f4a 100644
          const float zLimit = osg::DegreesToRadians(30.f);
          float zLimitOffset = mAnimation->getUpperBodyYawRadians();
 diff --git a/apps/openmw/mwrender/animation.cpp b/apps/openmw/mwrender/animation.cpp
-index 4c522aaa1e..9e55753f3f 100644
+index 4f56cf9f65..8bf50d7859 100644
 --- a/apps/openmw/mwrender/animation.cpp
 +++ b/apps/openmw/mwrender/animation.cpp
-@@ -1424,11 +1424,12 @@ namespace MWRender
+@@ -1426,11 +1426,12 @@ namespace MWRender
          if (mSpineController)
          {
              float yaw = mUpperBodyYawRadians - yawOffset;
@@ -1029,10 +1032,10 @@ index 4c522aaa1e..9e55753f3f 100644
              }
          }
 diff --git a/apps/openmw/mwrender/animation.hpp b/apps/openmw/mwrender/animation.hpp
-index 14c6b8f99e..ecc4134e15 100644
+index 97223c6977..935a42471a 100644
 --- a/apps/openmw/mwrender/animation.hpp
 +++ b/apps/openmw/mwrender/animation.hpp
-@@ -230,6 +230,9 @@ namespace MWRender
+@@ -231,6 +231,9 @@ namespace MWRender
          osg::ref_ptr<RotateController> mRootController;
          float mHeadYawRadians;
          float mHeadPitchRadians;
@@ -1042,7 +1045,7 @@ index 14c6b8f99e..ecc4134e15 100644
          float mUpperBodyYawRadians;
          float mLegsYawRadians;
          float mBodyPitchRadians;
-@@ -485,6 +488,16 @@ namespace MWRender
+@@ -494,6 +497,16 @@ namespace MWRender
          virtual void setHeadPitch(float pitchRadians);
          virtual void setHeadYaw(float yawRadians);
          virtual float getHeadPitch() const;

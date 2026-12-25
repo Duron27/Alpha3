@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Tue, 10 Nov 2026 23:00:00 -0500
-Subject: [PATCH] Cell borders: chunks built in the background, levelled
+Subject: [PATCH 30/35] Cell borders: chunks built in the background, levelled
  creatures preloaded, unloading spread over frames
 
 Crossing an exterior cell border did all its work in one frame. Each part is its own [Cells]
@@ -23,8 +23,20 @@ collision objects of the cells it unloads leave the collision world a few each f
 cell a frame (LocalMap::saveDeferredFogOfWar). Any other unload, or a save written, first does
 what waits.
 ---
+ apps/openmw/mwclass/creaturelevlist.cpp   |  50 +++++++
+ apps/openmw/mwclass/creaturelevlist.hpp   |   5 +
+ apps/openmw/mwphysics/physicssystem.cpp   |  24 ++++
+ apps/openmw/mwphysics/physicssystem.hpp   |   5 +
+ apps/openmw/mwrender/localmap.cpp         |  50 ++++++-
+ apps/openmw/mwrender/localmap.hpp         |   8 ++
+ apps/openmw/mwrender/objectpaging.cpp     | 161 ++++++++++++++++++++++
+ apps/openmw/mwrender/objectpaging.hpp     |  36 ++++-
+ apps/openmw/mwrender/renderingmanager.cpp |   5 +
+ apps/openmw/mwworld/scene.cpp             |   1 +
+ 10 files changed, 343 insertions(+), 2 deletions(-)
+
 diff --git a/apps/openmw/mwclass/creaturelevlist.cpp b/apps/openmw/mwclass/creaturelevlist.cpp
-index 15a73fb..94b974f 100644
+index 15a73fbf1d..94b974fc57 100644
 --- a/apps/openmw/mwclass/creaturelevlist.cpp
 +++ b/apps/openmw/mwclass/creaturelevlist.cpp
 @@ -2,8 +2,10 @@
@@ -101,7 +113,7 @@ index 15a73fb..94b974f 100644
          const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const
      {
 diff --git a/apps/openmw/mwclass/creaturelevlist.hpp b/apps/openmw/mwclass/creaturelevlist.hpp
-index ded8f77..6112c6d 100644
+index ded8f77de5..6112c6db39 100644
 --- a/apps/openmw/mwclass/creaturelevlist.hpp
 +++ b/apps/openmw/mwclass/creaturelevlist.hpp
 @@ -35,6 +35,11 @@ namespace MWClass
@@ -117,7 +129,7 @@ index ded8f77..6112c6d 100644
  }
  
 diff --git a/apps/openmw/mwphysics/physicssystem.cpp b/apps/openmw/mwphysics/physicssystem.cpp
-index 3cad4b6..ed1268c 100644
+index 3205c022b4..ad8e76d41b 100644
 --- a/apps/openmw/mwphysics/physicssystem.cpp
 +++ b/apps/openmw/mwphysics/physicssystem.cpp
 @@ -1,5 +1,9 @@
@@ -130,7 +142,7 @@ index 3cad4b6..ed1268c 100644
  #include <algorithm>
  #include <memory>
  #include <vector>
-@@ -137,6 +141,7 @@ namespace MWPhysics
+@@ -142,6 +146,7 @@ namespace MWPhysics
  
          mTaskScheduler->releaseSharedStates();
          mHeightFields.clear();
@@ -138,7 +150,7 @@ index 3cad4b6..ed1268c 100644
          mObjects.clear();
          mActors.clear();
          mProjectiles.clear();
-@@ -435,10 +440,18 @@ namespace MWPhysics
+@@ -440,10 +445,18 @@ namespace MWPhysics
  
      void PhysicsSystem::remove(const MWWorld::Ptr& ptr)
      {
@@ -157,7 +169,7 @@ index 3cad4b6..ed1268c 100644
              mObjects.erase(foundObject);
          }
          else if (auto foundActor = mActors.find(ptr.mRef); foundActor != mActors.end())
-@@ -447,6 +460,14 @@ namespace MWPhysics
+@@ -452,6 +465,14 @@ namespace MWPhysics
          }
      }
  
@@ -172,7 +184,7 @@ index 3cad4b6..ed1268c 100644
      void PhysicsSystem::removeProjectile(const int projectileId)
      {
          ProjectileMap::iterator foundProjectile = mProjectiles.find(projectileId);
-@@ -689,6 +710,9 @@ namespace MWPhysics
+@@ -694,6 +715,9 @@ namespace MWPhysics
      void PhysicsSystem::stepSimulation(float dt, bool skipSimulation, Misc::FrameClock::time_point statsEpoch,
          unsigned int frameNumber, Misc::FrameStats& stats)
      {
@@ -181,9 +193,9 @@ index 3cad4b6..ed1268c 100644
 +
          for (auto& [animatedObject, changed] : mAnimatedObjects)
          {
-             if (animatedObject->animateCollisionShapes())
+             if (animatedObject->animateCollisionShapes(mGetNodeTransformRelativeToBase))
 diff --git a/apps/openmw/mwphysics/physicssystem.hpp b/apps/openmw/mwphysics/physicssystem.hpp
-index c542089..3dc6ca8 100644
+index 3bccfd3452..f5abe0c438 100644
 --- a/apps/openmw/mwphysics/physicssystem.hpp
 +++ b/apps/openmw/mwphysics/physicssystem.hpp
 @@ -10,6 +10,7 @@
@@ -194,7 +206,7 @@ index c542089..3dc6ca8 100644
  
  #include <osg/BoundingBox>
  #include <osg/Quat>
-@@ -306,6 +307,10 @@ namespace MWPhysics
+@@ -299,6 +300,10 @@ namespace MWPhysics
  
          using ObjectMap = std::unordered_map<const MWWorld::LiveCellRefBase*, std::shared_ptr<Object>>;
          ObjectMap mObjects;
@@ -206,7 +218,7 @@ index c542089..3dc6ca8 100644
          std::map<Object*, bool> mAnimatedObjects; // stores pointers to elements in mObjects
  
 diff --git a/apps/openmw/mwrender/localmap.cpp b/apps/openmw/mwrender/localmap.cpp
-index b25cb3e..7e30622 100644
+index c7f930816c..8d3f4617f8 100644
 --- a/apps/openmw/mwrender/localmap.cpp
 +++ b/apps/openmw/mwrender/localmap.cpp
 @@ -1,5 +1,9 @@
@@ -219,7 +231,7 @@ index b25cb3e..7e30622 100644
  #include <cstdint>
  
  #include <osg/ComputeBoundsVisitor>
-@@ -104,11 +108,44 @@ namespace MWRender
+@@ -105,11 +109,44 @@ namespace MWRender
  
      void LocalMap::clear()
      {
@@ -264,7 +276,7 @@ index b25cb3e..7e30622 100644
      {
          if (!mInterior)
          {
-@@ -207,12 +244,21 @@ namespace MWRender
+@@ -208,12 +245,21 @@ namespace MWRender
  
      void LocalMap::removeExteriorCell(int x, int y)
      {
@@ -287,7 +299,7 @@ index b25cb3e..7e30622 100644
  
          if (!cell->isExterior())
              mInteriorSegments.clear();
-@@ -240,6 +286,8 @@ namespace MWRender
+@@ -248,6 +294,8 @@ namespace MWRender
  
      void LocalMap::cleanupCameras()
      {
@@ -297,10 +309,10 @@ index b25cb3e..7e30622 100644
          while (it != mLocalMapRTTs.end())
          {
 diff --git a/apps/openmw/mwrender/localmap.hpp b/apps/openmw/mwrender/localmap.hpp
-index c5b6376..3ec3d5d 100644
+index bc06a37356..c01ac91721 100644
 --- a/apps/openmw/mwrender/localmap.hpp
 +++ b/apps/openmw/mwrender/localmap.hpp
-@@ -85,6 +85,10 @@ namespace MWRender
+@@ -95,6 +95,10 @@ namespace MWRender
           */
          void saveFogOfWar(MWWorld::CellStore* cell) const;
  
@@ -311,7 +323,7 @@ index c5b6376..3ec3d5d 100644
          /**
           * Get the interior map texture index and normalized position on this texture, given a world position
           */
-@@ -136,6 +140,10 @@ namespace MWRender
+@@ -146,6 +150,10 @@ namespace MWRender
  
          typedef std::map<std::pair<int, int>, MapSegment> SegmentMap;
          SegmentMap mExteriorSegments;
@@ -323,25 +335,26 @@ index c5b6376..3ec3d5d 100644
  
          int mMapResolution;
 diff --git a/apps/openmw/mwrender/objectpaging.cpp b/apps/openmw/mwrender/objectpaging.cpp
-index f5e6f2e..74121ac 100644
+index 8487033f78..3774577a71 100644
 --- a/apps/openmw/mwrender/objectpaging.cpp
 +++ b/apps/openmw/mwrender/objectpaging.cpp
-@@ -1,5 +1,6 @@
+@@ -1,6 +1,7 @@
  #include "objectpaging.hpp"
  
+ #include <algorithm>
 +#include <functional>
  #include <limits>
  #include <unordered_map>
  #include <vector>
-@@ -13,6 +14,7 @@
+@@ -14,6 +15,7 @@
  #include <osgParticle/ParticleSystemUpdater>
  #include <osgUtil/IncrementalCompileOperation>
  
 +#include <components/debug/debuglog.hpp>
+ #include <components/esm/gameformat.hpp>
  #include <components/esm/path.hpp>
  #include <components/esm3/esmreader.hpp>
- #include <components/esm3/loadacti.hpp>
-@@ -42,6 +44,7 @@
+@@ -46,6 +48,7 @@
  #include <components/sceneutil/templateref.hpp>
  #include <components/sceneutil/userdata.hpp>
  #include <components/sceneutil/util.hpp>
@@ -349,7 +362,7 @@ index f5e6f2e..74121ac 100644
  #include <components/settings/values.hpp>
  #include <components/vfs/manager.hpp>
  
-@@ -49,6 +52,8 @@
+@@ -53,6 +56,8 @@
  #include "apps/openmw/mwbase/world.hpp"
  #include "apps/openmw/mwclass/esm4base.hpp"
  #include "apps/openmw/mwworld/esmstore.hpp"
@@ -358,7 +371,7 @@ index f5e6f2e..74121ac 100644
  
  #include "vismask.hpp"
  
-@@ -131,11 +136,151 @@ namespace MWRender
+@@ -190,11 +195,151 @@ namespace MWRender
              return static_cast<osg::Node*>(obj.get());
  
          const unsigned char lod = static_cast<unsigned char>(lodFlags >> (4 * 4));
@@ -510,7 +523,7 @@ index f5e6f2e..74121ac 100644
      namespace
      {
          class CanOptimizeCallback : public SceneUtil::Optimizer::IsOperationPermissibleForObjectCallback
-@@ -463,7 +608,9 @@ namespace MWRender
+@@ -522,7 +667,9 @@ namespace MWRender
          , mMinSizeMergeFactor(Settings::terrain().mObjectPagingMinSizeMergeFactor)
          , mMinSizeCostMultiplier(Settings::terrain().mObjectPagingMinSizeCostMultiplier)
          , mRefTrackerLocked(false)
@@ -520,7 +533,7 @@ index f5e6f2e..74121ac 100644
      }
  
      namespace
-@@ -1028,6 +1175,7 @@ namespace MWRender
+@@ -1169,6 +1316,7 @@ namespace MWRender
                  return false;
              if (!enabled && !getWritableRefTracker().mDisabled.insert(refnum).second)
                  return false;
@@ -528,7 +541,7 @@ index f5e6f2e..74121ac 100644
              if (mRefTrackerLocked)
                  return false;
          }
-@@ -1037,7 +1185,10 @@ namespace MWRender
+@@ -1178,7 +1326,10 @@ namespace MWRender
          if (ccf.getCollected().empty())
              return false;
          for (const ChunkId& chunk : ccf.getCollected())
@@ -539,7 +552,7 @@ index f5e6f2e..74121ac 100644
          return true;
      }
  
-@@ -1050,6 +1201,7 @@ namespace MWRender
+@@ -1191,6 +1342,7 @@ namespace MWRender
              std::lock_guard<std::mutex> lock(mRefTrackerMutex);
              if (!getWritableRefTracker().mBlacklist.insert(refnum).second)
                  return false;
@@ -547,7 +560,7 @@ index f5e6f2e..74121ac 100644
              if (mRefTrackerLocked)
                  return false;
          }
-@@ -1059,7 +1211,10 @@ namespace MWRender
+@@ -1200,7 +1352,10 @@ namespace MWRender
          if (ccf.getCollected().empty())
              return false;
          for (const ChunkId& chunk : ccf.getCollected())
@@ -558,7 +571,7 @@ index f5e6f2e..74121ac 100644
          return true;
      }
  
-@@ -1069,6 +1224,7 @@ namespace MWRender
+@@ -1210,6 +1365,7 @@ namespace MWRender
          mRefTrackerNew.mDisabled.clear();
          mRefTrackerNew.mBlacklist.clear();
          mRefTrackerLocked = true;
@@ -566,7 +579,7 @@ index f5e6f2e..74121ac 100644
      }
  
      bool ObjectPaging::unlockCache()
-@@ -1084,6 +1240,11 @@ namespace MWRender
+@@ -1225,6 +1381,11 @@ namespace MWRender
                  mRefTracker = mRefTrackerNew;
          }
          mCache->clear();
@@ -579,7 +592,7 @@ index f5e6f2e..74121ac 100644
      }
  
 diff --git a/apps/openmw/mwrender/objectpaging.hpp b/apps/openmw/mwrender/objectpaging.hpp
-index a010b86..39e3b73 100644
+index a010b868d6..39e3b73207 100644
 --- a/apps/openmw/mwrender/objectpaging.hpp
 +++ b/apps/openmw/mwrender/objectpaging.hpp
 @@ -5,13 +5,23 @@
@@ -648,10 +661,10 @@ index a010b86..39e3b73 100644
          bool mActiveGrid;
          bool mDebugBatches;
 diff --git a/apps/openmw/mwrender/renderingmanager.cpp b/apps/openmw/mwrender/renderingmanager.cpp
-index ba78111..28762fc 100644
+index 34a8e247ad..414f1b1773 100644
 --- a/apps/openmw/mwrender/renderingmanager.cpp
 +++ b/apps/openmw/mwrender/renderingmanager.cpp
-@@ -774,6 +774,10 @@ namespace MWRender
+@@ -799,6 +799,10 @@ namespace MWRender
              mSharedUniformStateUpdater->setPlayerPos(playerPos);
          }
  
@@ -662,7 +675,7 @@ index ba78111..28762fc 100644
          updateNavMesh();
          updateRecastMesh();
  
-@@ -1361,6 +1365,7 @@ namespace MWRender
+@@ -1400,6 +1404,7 @@ namespace MWRender
              {
                  newChunkMgr.mObjectPaging
                      = std::make_unique<ObjectPaging>(mResourceSystem->getSceneManager(), worldspace);
@@ -671,10 +684,10 @@ index ba78111..28762fc 100644
                  mResourceSystem->addResourceManager(newChunkMgr.mObjectPaging.get());
              }
 diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
-index 25a99a7..b90758e 100644
+index 3af1ca46da..248a84f60e 100644
 --- a/apps/openmw/mwworld/scene.cpp
 +++ b/apps/openmw/mwworld/scene.cpp
-@@ -847,6 +847,7 @@ namespace MWWorld
+@@ -851,6 +851,7 @@ namespace MWWorld
  
      void Scene::changeCellGrid(const osg::Vec3f& pos, ESM::ExteriorCellLocation playerCellIndex, bool changeEvent)
      {
@@ -682,6 +695,3 @@ index 25a99a7..b90758e 100644
          const int halfGridSize
              = isEsm4Ext(playerCellIndex.mWorldspace) ? Constants::ESM4CellGridRadius : Constants::CellGridRadius;
          auto navigatorUpdateGuard = mNavigator.makeUpdateGuard();
--- 
-2.43.0
-

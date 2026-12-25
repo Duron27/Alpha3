@@ -1,8 +1,8 @@
-From e1f273b24ea2a81c65d35a3cf8d62f77df931163 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Sat, 7 Nov 2026 17:51:13 -0500
-Subject: [PATCH] HUD: its elements moved and resized from the touch overlay's
- edit mode
+Subject: [PATCH 29/35] HUD: its elements moved and resized from the touch
+ overlay's edit mode
 
 HUD::onFrame ends by handing its main widget to the support library, which places the
 elements (bars, weapon, spell and sneak boxes, effects, minimap, names) where the player put
@@ -33,6 +33,3 @@ index d1bf8b06e4..40b75f2dc3 100644
      }
  
      void HUD::setSelectedSpell(const ESM::RefId& spellId, int successChancePercent)
--- 
-2.55.0
-

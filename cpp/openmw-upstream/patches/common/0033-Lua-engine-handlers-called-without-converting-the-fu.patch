@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Thu, 12 Nov 2026 16:45:00 -0500
-Subject: [PATCH] Lua: engine handlers called without converting the function
- each time
+Subject: [PATCH 33/35] Lua: engine handlers called without converting the
+ function each time
 
 Handlers (onUpdate, onFrame, event handlers, ...) were kept as sol::main_function and timer callbacks
 as sol::main_protected_function, while LuaUtil::call took a const sol::protected_function&. Every call
@@ -11,7 +11,6 @@ sol's default handler name. In play with a big mod list that was about 7% of the
 Handlers are now stored as sol::main_protected_function, and the ScriptId overload of LuaUtil::call
 takes any basic_protected_function as it is. No default handler is ever set, so the handler stays nil
 as before.
-
 ---
  components/lua/luastate.hpp         | 18 ++++++++++++++----
  components/lua/scriptscontainer.cpp |  2 +-
@@ -63,7 +62,7 @@ index 4ec8a10320..ca4dd0d498 100644
      // when the index meta method throws, simply calling table.get crashes instead of re-throwing the error
      template <class Key>
 diff --git a/components/lua/scriptscontainer.cpp b/components/lua/scriptscontainer.cpp
-index 851d0426df..e3508f06f0 100644
+index 5a726b2aec..30ae01c29a 100644
 --- a/components/lua/scriptscontainer.cpp
 +++ b/components/lua/scriptscontainer.cpp
 @@ -340,7 +340,7 @@ namespace LuaUtil
@@ -89,5 +88,3 @@ index 761f071fce..3b022e8aca 100644
          };
  
          struct EngineHandlerList
--- 
-2.43.0

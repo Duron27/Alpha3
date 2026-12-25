@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Thu, 12 Nov 2026 20:00:00 -0500
-Subject: [PATCH] Rendering rays: skip ignored objects by their base node
+Subject: [PATCH 34/35] Rendering rays: skip ignored objects by their base node
 
 A rendering ray (castRenderingRay, Lua's nearby.castRenderingRay and
 asyncCastRenderingRay) read the Ptr back from every transform it passed, a
@@ -10,16 +10,15 @@ casting several rays a frame that was ~5% of the main thread. An object's Ptr is
 attached to its base node only (the player's to theirs), so the ignored
 objects' base nodes are compared with the transform instead. Rays with a paged
 object to ignore still skip nothing, as before.
-
 ---
  apps/openmw/mwrender/renderingmanager.cpp | 18 ++++++++++++------
  1 file changed, 12 insertions(+), 6 deletions(-)
 
 diff --git a/apps/openmw/mwrender/renderingmanager.cpp b/apps/openmw/mwrender/renderingmanager.cpp
-index a25916eebf..9ad83540c5 100644
+index 414f1b1773..07fae5dc8d 100644
 --- a/apps/openmw/mwrender/renderingmanager.cpp
 +++ b/apps/openmw/mwrender/renderingmanager.cpp
-@@ -1026,10 +1026,10 @@ namespace MWRender
+@@ -1062,10 +1062,10 @@ namespace MWRender
              if (mContainsPagedRefs)
                  return false;
  
@@ -34,7 +33,7 @@ index a25916eebf..9ad83540c5 100644
          }
  
          void apply(osg::Transform& transform) override
-@@ -1041,11 +1041,17 @@ namespace MWRender
+@@ -1077,11 +1077,17 @@ namespace MWRender
              osgUtil::IntersectionVisitor::apply(transform);
          }
  
@@ -54,5 +53,3 @@ index a25916eebf..9ad83540c5 100644
          bool mContainsPagedRefs = false;
      };
  
--- 
-2.43.0

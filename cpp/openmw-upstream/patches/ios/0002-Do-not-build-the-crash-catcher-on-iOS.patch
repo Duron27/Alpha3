@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Fri, 9 Oct 2026 17:52:11 -0400
-Subject: [PATCH 2/7] Do not build the crash catcher on iOS
+Subject: [PATCH 2/9] Do not build the crash catcher on iOS
 
 Its handlers rely on ptrace and fork, which are unavailable in the iOS sandbox. Also skip the modal
 fatal-error message box there: it blocks forever and hides the log line.

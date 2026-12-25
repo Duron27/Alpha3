@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Fri, 9 Oct 2026 17:52:11 -0400
-Subject: [PATCH 5/7] Render to the context's default FBO instead of FBO 0
+Subject: [PATCH 5/9] Render to the context's default FBO instead of FBO 0
 
 iOS has no default framebuffer; SDL draws through an FBO backed by the screen layer. Expose it via setDefaultFboId and have the post-processing canvas return to it, so frames are not discarded.
 ---
@@ -10,10 +10,10 @@ iOS has no default framebuffer; SDL draws through an FBO backed by the screen la
  2 files changed, 24 insertions(+), 4 deletions(-)
 
 diff --git a/apps/openmw/mwrender/pingpongcanvas.cpp b/apps/openmw/mwrender/pingpongcanvas.cpp
-index c5460d468e..e7e1be31f1 100644
+index 8dfec86683..671472a3a2 100644
 --- a/apps/openmw/mwrender/pingpongcanvas.cpp
 +++ b/apps/openmw/mwrender/pingpongcanvas.cpp
-@@ -217,9 +217,11 @@ namespace MWRender
+@@ -228,9 +228,11 @@ namespace MWRender
              }
              else
              {
@@ -27,7 +27,7 @@ index c5460d468e..e7e1be31f1 100644
              }
          };
  
-@@ -359,8 +361,9 @@ namespace MWRender
+@@ -385,8 +387,9 @@ namespace MWRender
  
          if (Stereo::getMultiview())
          {
@@ -40,7 +40,7 @@ index c5460d468e..e7e1be31f1 100644
              resolveViewport->apply(state);
              state.pushStateSet(mMultiviewResolveStateSet);
 diff --git a/components/sdlutil/sdlgraphicswindow.cpp b/components/sdlutil/sdlgraphicswindow.cpp
-index d934ac1655..142380e67a 100644
+index 7209f0c5d7..4ec7bef5fa 100644
 --- a/components/sdlutil/sdlgraphicswindow.cpp
 +++ b/components/sdlutil/sdlgraphicswindow.cpp
 @@ -6,6 +6,11 @@
@@ -55,7 +55,7 @@ index d934ac1655..142380e67a 100644
  #ifdef OPENMW_GL4ES_MANUAL_INIT
  #include "gl4esinit.h"
  #endif
-@@ -171,6 +176,18 @@ namespace SDLUtil
+@@ -173,6 +178,18 @@ namespace SDLUtil
          openmw_gl4es_init(mWindow);
  #endif
  

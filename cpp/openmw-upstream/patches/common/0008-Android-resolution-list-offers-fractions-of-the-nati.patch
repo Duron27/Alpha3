@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: scratch <a@b.c>
 Date: Fri, 23 Oct 2026 12:47:50 -0400
-Subject: [PATCH 08/17] Android: resolution list offers fractions of the native
+Subject: [PATCH 08/35] Android: resolution list offers fractions of the native
  size and resizes the surface in place
 
 SDL lists only the native display mode on Android. The settings window offers 100% down to 25% of it, applied at once, through
@@ -22,10 +22,10 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
  8 files changed, 124 insertions(+), 3 deletions(-)
 
 diff --git a/apps/openmw/mwgui/settingswindow.cpp b/apps/openmw/mwgui/settingswindow.cpp
-index c692988220..a5541a653d 100644
+index 44821db31f..53e878dc15 100644
 --- a/apps/openmw/mwgui/settingswindow.cpp
 +++ b/apps/openmw/mwgui/settingswindow.cpp
-@@ -269,6 +269,27 @@ namespace MWGui
+@@ -273,6 +273,27 @@ namespace MWGui
          getWidget(unusedSlider, widgetName);
          unusedSlider->setVisible(false);
  
@@ -53,8 +53,8 @@ index c692988220..a5541a653d 100644
          configureWidgets(mMainWidget, true);
  
          setTitle("#{OMWEngine:SettingsWindow}");
-@@ -311,7 +332,7 @@ namespace MWGui
-         getWidget(mObjectShadowsButton, "ObjectShadowsButton");
+@@ -316,7 +337,7 @@ namespace MWGui
+         getWidget(mShadowPlanesComputationMethod, "ShadowPlanesComputationMethod");
          getWidget(mShadowMapResolution, "ShadowMapResolution");
  
 -#ifndef WIN32
@@ -62,7 +62,7 @@ index c692988220..a5541a653d 100644
          // hide gamma controls since it currently does not work under Linux
          MyGUI::ScrollBar* gammaSlider;
          getWidget(gammaSlider, "GammaSlider");
-@@ -379,14 +400,31 @@ namespace MWGui
+@@ -386,14 +407,31 @@ namespace MWGui
  
          // fill resolution list
          const int screen = Settings::video().mScreen;
@@ -95,7 +95,7 @@ index c692988220..a5541a653d 100644
          std::sort(resolutions.begin(), resolutions.end(), sortResolutions);
          for (std::pair<int, int>& resolution : resolutions)
          {
-@@ -504,6 +542,12 @@ namespace MWGui
+@@ -519,6 +557,12 @@ namespace MWGui
          if (index == MyGUI::ITEM_NONE)
              return;
  
@@ -109,10 +109,10 @@ index c692988220..a5541a653d 100644
          dialog->askForConfirmation("#{OMWEngine:ConfirmResolution}");
          dialog->eventOkClicked.clear();
 diff --git a/apps/openmw/mwgui/windowmanagerimp.cpp b/apps/openmw/mwgui/windowmanagerimp.cpp
-index ab8950d14d..e15b6f35e1 100644
+index 7439b37eb1..44bbde6a03 100644
 --- a/apps/openmw/mwgui/windowmanagerimp.cpp
 +++ b/apps/openmw/mwgui/windowmanagerimp.cpp
-@@ -1318,6 +1318,11 @@ namespace MWGui
+@@ -1313,6 +1313,11 @@ namespace MWGui
                  mVideoWrapper->setSyncToVBlank(Settings::video().mVsyncMode);
              else if (setting.first == "Video" && (setting.second == "gamma" || setting.second == "contrast"))
                  mVideoWrapper->setGammaContrast(Settings::video().mGamma, Settings::video().mContrast);
@@ -124,7 +124,7 @@ index ab8950d14d..e15b6f35e1 100644
          }
  
          if (changeRes)
-@@ -1343,6 +1348,11 @@ namespace MWGui
+@@ -1338,6 +1343,11 @@ namespace MWGui
  
          Settings::Manager::resetPendingChanges(filter);
  
@@ -167,10 +167,10 @@ index 16e5788ecb..f909674f62 100644
      {
          if (width < 1)
 diff --git a/components/myguiplatform/myguirendermanager.hpp b/components/myguiplatform/myguirendermanager.hpp
-index df0bb7d8a0..26ecbc23e0 100644
+index 3c50298cb1..bec716fb18 100644
 --- a/components/myguiplatform/myguirendermanager.hpp
 +++ b/components/myguiplatform/myguirendermanager.hpp
-@@ -115,6 +115,9 @@ namespace MyGUIPlatform
+@@ -117,6 +117,9 @@ namespace MyGUIPlatform
  
          void setViewSize(int width, int height) override;
  
@@ -267,7 +267,7 @@ index 69153bb40b..cd3418f939 100644
  
          if (SDL_GetWindowFlags(mWindow) & SDL_WINDOW_MAXIMIZED)
 diff --git a/files/data/l10n/OMWEngine/en.yaml b/files/data/l10n/OMWEngine/en.yaml
-index 799089bda8..85d4e9468b 100644
+index 0dace35cc4..21a819ccae 100644
 --- a/files/data/l10n/OMWEngine/en.yaml
 +++ b/files/data/l10n/OMWEngine/en.yaml
 @@ -123,6 +123,9 @@ ForcePerPixelLightingTooltip: |-

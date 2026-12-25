@@ -18,6 +18,7 @@
 #include <components/files/collections.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/registerarchives.hpp>
@@ -79,7 +80,7 @@ namespace
 
         VFS::Manager vfs;
         VFS::registerArchives(&vfs, collections, variables["fallback-archive"].as<std::vector<std::string>>(), true,
-            &encoder.getStatelessEncoder());
+            Settings::general().mIgnoredDataNames, &encoder.getStatelessEncoder());
 
         // the cores are free: the game is not running alongside, as a rule
         const unsigned threads = std::max(1u, std::thread::hardware_concurrency());

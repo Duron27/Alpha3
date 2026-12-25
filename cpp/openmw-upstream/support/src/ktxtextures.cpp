@@ -184,7 +184,6 @@ namespace Alpha3
 
     void addKtxTextures(VFS::Manager& vfs)
     {
-        noteMainThread(); // the engine sets up its VFS on its main thread
         vfs.addArchive(std::make_unique<KtxArchive>());
         addDistantMeshes(vfs);
         addExperimental(vfs);

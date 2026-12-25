@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Tue, 3 Nov 2026 03:00:00 -0500
-Subject: [PATCH 22/22] Render scale: the scene drawn smaller and upscaled
+Subject: [PATCH 22/35] Render scale: the scene drawn smaller and upscaled
 
 With [Experimental] render scale below 1 the post-processor's render size is that much of the window (as it is the
 eye's size in VR): the scene's buffers are made that size and the scene camera's cull sets that viewport, as for VR.
@@ -12,7 +12,14 @@ of on the screen) onto the window through the support library's renderScaleResol
 The shaders' screenRes is the render size too: updateProjectionMatrix set it back to the window's size on every
 field of view or view distance change, and the water's screen lookups (reflection, shore depth) went wrong.
 ---
+ apps/openmw/mwrender/pingpongcanvas.cpp   | 28 ++++++++++++++++++++++-
+ apps/openmw/mwrender/pingpongcull.cpp     |  3 ++-
+ apps/openmw/mwrender/postprocessor.cpp    |  5 ++--
+ apps/openmw/mwrender/renderingmanager.cpp |  6 ++++-
+ 4 files changed, 37 insertions(+), 5 deletions(-)
+
 diff --git a/apps/openmw/mwrender/pingpongcanvas.cpp b/apps/openmw/mwrender/pingpongcanvas.cpp
+index c5460d468e..8dfec86683 100644
 --- a/apps/openmw/mwrender/pingpongcanvas.cpp
 +++ b/apps/openmw/mwrender/pingpongcanvas.cpp
 @@ -2,6 +2,7 @@
@@ -23,7 +30,7 @@ diff --git a/apps/openmw/mwrender/pingpongcanvas.cpp b/apps/openmw/mwrender/ping
  #include <components/shader/shadermanager.hpp>
  #include <components/stereo/multiview.hpp>
  #include <components/stereo/stereomanager.hpp>
-@@ -116,6 +117,15 @@
+@@ -116,6 +117,15 @@ namespace MWRender
          }
  
          auto* resolveViewport = state.getCurrentViewport();
@@ -39,7 +46,7 @@ diff --git a/apps/openmw/mwrender/pingpongcanvas.cpp b/apps/openmw/mwrender/ping
  
          if (filtered.empty() || !mPostprocessing)
          {
-@@ -172,7 +182,7 @@
+@@ -172,7 +182,7 @@ namespace MWRender
  
              mLuminanceCalculator->dirty(mTextureScene->getTextureWidth(), mTextureScene->getTextureHeight());
  
@@ -48,7 +55,7 @@ diff --git a/apps/openmw/mwrender/pingpongcanvas.cpp b/apps/openmw/mwrender/ping
                  mRenderViewport
                      = new osg::Viewport(0, 0, mTextureScene->getTextureWidth(), mTextureScene->getTextureHeight());
              else
-@@ -198,6 +208,7 @@
+@@ -198,6 +208,7 @@ namespace MWRender
          int lastShader = 0;
  
          unsigned int lastApplied = handle;
@@ -56,7 +63,7 @@ diff --git a/apps/openmw/mwrender/pingpongcanvas.cpp b/apps/openmw/mwrender/ping
  
          const unsigned int cid = state.getContextID();
  
-@@ -307,6 +318,14 @@
+@@ -307,6 +318,14 @@ namespace MWRender
  
                      lastApplied = pass.mRenderTarget->getHandle(state.getContextID());
                  }
@@ -71,7 +78,7 @@ diff --git a/apps/openmw/mwrender/pingpongcanvas.cpp b/apps/openmw/mwrender/ping
                  else if (pass.mResolve && index == filtered.back())
                  {
                      bindDestinationFbo();
-@@ -357,6 +376,13 @@
+@@ -357,6 +376,13 @@ namespace MWRender
              state.popStateSet();
          }
  
@@ -86,6 +93,7 @@ diff --git a/apps/openmw/mwrender/pingpongcanvas.cpp b/apps/openmw/mwrender/ping
          {
              ext->glBindFramebuffer(GL_DRAW_FRAMEBUFFER_EXT, 0);
 diff --git a/apps/openmw/mwrender/pingpongcull.cpp b/apps/openmw/mwrender/pingpongcull.cpp
+index 03653f25f8..9dcf332932 100644
 --- a/apps/openmw/mwrender/pingpongcull.cpp
 +++ b/apps/openmw/mwrender/pingpongcull.cpp
 @@ -6,6 +6,7 @@
@@ -96,7 +104,7 @@ diff --git a/apps/openmw/mwrender/pingpongcull.cpp b/apps/openmw/mwrender/pingpo
  #include <components/stereo/multiview.hpp>
  #include <components/stereo/stereomanager.hpp>
  
-@@ -18,7 +19,7 @@
+@@ -18,7 +19,7 @@ namespace MWRender
          : mViewportStateset(nullptr)
          , mPostProcessor(pp)
      {
@@ -106,6 +114,7 @@ diff --git a/apps/openmw/mwrender/pingpongcull.cpp b/apps/openmw/mwrender/pingpo
              mViewportStateset = new osg::StateSet();
              mViewport = new osg::Viewport;
 diff --git a/apps/openmw/mwrender/postprocessor.cpp b/apps/openmw/mwrender/postprocessor.cpp
+index 4463b53b21..5e33fd0ee2 100644
 --- a/apps/openmw/mwrender/postprocessor.cpp
 +++ b/apps/openmw/mwrender/postprocessor.cpp
 @@ -11,6 +11,7 @@
@@ -116,7 +125,7 @@ diff --git a/apps/openmw/mwrender/postprocessor.cpp b/apps/openmw/mwrender/postp
  #include <components/files/conversion.hpp>
  #include <components/misc/pathhelpers.hpp>
  #include <components/misc/strings/algorithm.hpp>
-@@ -884,14 +885,14 @@
+@@ -899,14 +900,14 @@ namespace MWRender
      {
          if (Stereo::getStereo())
              return Stereo::Manager::instance().eyeResolution().x();
@@ -134,10 +143,10 @@ diff --git a/apps/openmw/mwrender/postprocessor.cpp b/apps/openmw/mwrender/postp
  
      void PostProcessor::triggerShaderReload()
 diff --git a/apps/openmw/mwrender/renderingmanager.cpp b/apps/openmw/mwrender/renderingmanager.cpp
-index ae46671e93..485c7806c0 100644
+index 1683580900..2aadf3d247 100644
 --- a/apps/openmw/mwrender/renderingmanager.cpp
 +++ b/apps/openmw/mwrender/renderingmanager.cpp
-@@ -1253,7 +1253,11 @@ namespace MWRender
+@@ -1292,7 +1292,11 @@ namespace MWRender
          }
          else
          {

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Sun, 25 Oct 2026 20:36:00 -0400
-Subject: [PATCH 04/17] Android: Alpha3's support library
+Subject: [PATCH 04/35] Android: Alpha3's support library
  (cpp/openmw-upstream/support) in the engine
 
 The library does most of what this patch series did inside the engine through OSG's RuntimeHooks: shader translation
@@ -11,7 +11,7 @@ and merging for OpenGL ES, the program binary cache, Swappy, texture conversion,
  1 file changed, 4 insertions(+)
 
 diff --git a/apps/openmw/CMakeLists.txt b/apps/openmw/CMakeLists.txt
-index 9bfc1b51ba..f21b9d2ea5 100644
+index 2c82a16566..f9c9ecbab7 100644
 --- a/apps/openmw/CMakeLists.txt
 +++ b/apps/openmw/CMakeLists.txt
 @@ -158,6 +158,10 @@ if(BUILD_OPENMW)

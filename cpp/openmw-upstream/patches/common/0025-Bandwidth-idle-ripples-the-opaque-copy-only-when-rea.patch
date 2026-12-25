@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Fri, 6 Nov 2026 10:00:00 -0500
-Subject: [PATCH 25/25] Bandwidth: idle ripples, the opaque copy only when read,
- buffers discarded
+Subject: [PATCH 25/35] Bandwidth: idle ripples, the opaque copy only when
+ read, buffers discarded
 
 For tile GPUs, through the support library (src/bandwidth.cpp), each a setting:
 
@@ -68,7 +68,7 @@ index df5943d66d..269c308c81 100644
              state->checkGLErrors("after DepthClearCallback::drawImplementation");
          }
 diff --git a/apps/openmw/mwrender/opaqueblit.cpp b/apps/openmw/mwrender/opaqueblit.cpp
-index ed643c1722..113573446a 100644
+index f1dcd48e02..a7dc2d297f 100644
 --- a/apps/openmw/mwrender/opaqueblit.cpp
 +++ b/apps/openmw/mwrender/opaqueblit.cpp
 @@ -2,6 +2,8 @@
@@ -92,7 +92,7 @@ index ed643c1722..113573446a 100644
      }
  
 diff --git a/apps/openmw/mwrender/postprocessor.cpp b/apps/openmw/mwrender/postprocessor.cpp
-index f60bd8cca0..1a1f636ae9 100644
+index 5e33fd0ee2..7f4320bed9 100644
 --- a/apps/openmw/mwrender/postprocessor.cpp
 +++ b/apps/openmw/mwrender/postprocessor.cpp
 @@ -149,6 +149,8 @@ namespace MWRender
@@ -104,7 +104,7 @@ index f60bd8cca0..1a1f636ae9 100644
          mViewer->getCamera()->addCullCallback(mPingPongCull);
  
          // resolves the multisampled depth buffer and optionally draws an additional depth postpass
-@@ -588,12 +590,15 @@ namespace MWRender
+@@ -603,12 +605,15 @@ namespace MWRender
          mPassLights = false;
  
          std::vector<Fx::Types::RenderTarget> attachmentsToDirty;
@@ -120,7 +120,7 @@ index f60bd8cca0..1a1f636ae9 100644
              if (technique->getGLSLVersion() > mGLSLVersion)
              {
                  Log(Debug::Warning) << "Technique " << technique->getName() << " requires GLSL version "
-@@ -730,6 +735,8 @@ namespace MWRender
+@@ -745,6 +750,8 @@ namespace MWRender
          }
  
          mCanvases[frameId]->setPasses(Fx::DispatchArray(mTemplateData));
@@ -226,6 +226,3 @@ index e355b16ecd..f24453304e 100644
      };
  
      class Ripples : public osg::Camera
--- 
-2.55.0
-

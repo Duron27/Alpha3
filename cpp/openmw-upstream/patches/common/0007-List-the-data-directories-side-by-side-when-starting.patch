@@ -1,19 +1,19 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Sun, 25 Oct 2026 20:37:57 -0400
-Subject: [PATCH 07/17] List the data directories side by side when starting
+Subject: [PATCH 07/35] List the data directories side by side when starting
 
 Listing a directory tree is many small file system calls, slow on Android storage, and a big mod list has hundreds of
 data directories. They are independent, so they are listed on several threads and added in their original order.
 ---
- components/files/collections.cpp        |  68 +++++++----
+ components/files/collections.cpp        |  68 ++++++----
  components/files/collections.hpp        |  10 ++
- components/files/multidircollection.cpp |  60 ++++++----
+ components/files/multidircollection.cpp |  60 +++++----
  components/files/multidircollection.hpp |   5 +
- components/vfs/filesystemarchive.cpp    | 150 +++++++++++++++++++++++-
+ components/vfs/filesystemarchive.cpp    | 157 +++++++++++++++++++++++-
  components/vfs/filesystemarchive.hpp    |  15 +++
- components/vfs/registerarchives.cpp     | 107 ++++++++++++++---
- 7 files changed, 347 insertions(+), 68 deletions(-)
+ components/vfs/registerarchives.cpp     | 107 +++++++++++++---
+ 7 files changed, 354 insertions(+), 68 deletions(-)
 
 diff --git a/components/files/collections.cpp b/components/files/collections.cpp
 index 4f147168aa..4031aeecda 100644
@@ -239,12 +239,13 @@ index aae681a743..96b353c546 100644
          ///< Return full path (including filename) of \a file.
          ///
 diff --git a/components/vfs/filesystemarchive.cpp b/components/vfs/filesystemarchive.cpp
-index dd79844fe1..3008932351 100644
+index d69da0174d..07c27a592d 100644
 --- a/components/vfs/filesystemarchive.cpp
 +++ b/components/vfs/filesystemarchive.cpp
-@@ -1,19 +1,161 @@
+@@ -1,7 +1,12 @@
  #include "filesystemarchive.hpp"
  
+ #include <algorithm>
 +#include <atomic>
 +#include <chrono>
  #include <filesystem>
@@ -254,17 +255,30 @@ index dd79844fe1..3008932351 100644
  
  #include "pathutil.hpp"
  
- #include <components/debug/debuglog.hpp>
- #include <components/files/constrainedfilestream.hpp>
+@@ -10,6 +15,9 @@
  #include <components/files/conversion.hpp>
+ #include <components/loadinglistener/loadinglistener.hpp>
+ #include <components/misc/strings/algorithm.hpp>
 +#ifdef ANDROID
 +#include <components/files/androidpath.hpp>
 +#endif
  
  namespace VFS
  {
-+    namespace
-+    {
+@@ -25,12 +33,153 @@ namespace VFS
+                 return Misc::StringUtils::ciEqual(name, ignoredName) && entry.is_directory() == directory;
+             });
+         }
++
++        // What a saved list depends on besides the folders: a changed list of ignored names makes a new list
++        std::string listingKey(const std::filesystem::path& path, const std::vector<std::string>& ignoredNames)
++        {
++            std::string key = Files::pathToUnicodeString(path);
++            for (const std::string& name : ignoredNames)
++                key += "|" + name;
++            return key;
++        }
++
 +        std::filesystem::path sListingCacheDirectory;
 +        bool sListingCacheDirectorySet = false;
 +
@@ -301,15 +315,15 @@ index dd79844fe1..3008932351 100644
 +        return sListingCacheHits;
 +    }
 +
-+    bool FileSystemArchive::loadListing(const std::filesystem::path& cacheFile)
++    bool FileSystemArchive::loadListing(const std::filesystem::path& cacheFile, const std::string& key)
 +    {
 +        std::ifstream in(cacheFile, std::ios::binary);
 +        if (!in)
 +            return false;
 +        std::string line;
-+        if (!std::getline(in, line) || line != "OVFL1")
++        if (!std::getline(in, line) || line != "OVFL2")
 +            return false;
-+        if (!std::getline(in, line) || line != Files::pathToUnicodeString(mPath))
++        if (!std::getline(in, line) || line != key)
 +            return false;
 +        std::size_t dirCount = 0;
 +        if (!std::getline(in, line))
@@ -346,11 +360,10 @@ index dd79844fe1..3008932351 100644
 +        return true;
 +    }
 +
-+    void FileSystemArchive::saveListing(const std::filesystem::path& cacheFile,
++    void FileSystemArchive::saveListing(const std::filesystem::path& cacheFile, const std::string& key,
 +        const std::vector<std::pair<std::filesystem::path, std::int64_t>>& dirs) const
 +    {
-+        const std::string root = Files::pathToUnicodeString(mPath);
-+        std::string text = "OVFL1\n" + root + "\n" + std::to_string(dirs.size()) + "\n";
++        std::string text = "OVFL2\n" + key + "\n" + std::to_string(dirs.size()) + "\n";
 +        for (const auto& [dir, time] : dirs)
 +        {
 +            std::string relative = Files::pathToUnicodeString(dir.lexically_relative(mPath));
@@ -379,19 +392,21 @@ index dd79844fe1..3008932351 100644
 +                return;
 +        }
 +        std::filesystem::rename(temporary, cacheFile, ec);
-+    }
+     }
  
-     FileSystemArchive::FileSystemArchive(const std::filesystem::path& path)
+     FileSystemArchive::FileSystemArchive(
+         const std::filesystem::path& path, const std::vector<std::string>& ignoredNames, Loading::Listener* listener)
          : mPath(path)
      {
 +        const auto started = std::chrono::steady_clock::now();
++        const std::string key = listingKey(mPath, ignoredNames);
 +        std::filesystem::path cacheFile;
 +        if (!listingCacheDirectory().empty())
 +        {
 +            std::ostringstream name;
-+            name << std::hex << std::hash<std::string>{}(Files::pathToUnicodeString(mPath)) << ".dirlist";
++            name << std::hex << std::hash<std::string>{}(key) << ".dirlist";
 +            cacheFile = listingCacheDirectory() / name.str();
-+            if (loadListing(cacheFile))
++            if (loadListing(cacheFile, key))
 +            {
 +                ++sListingCacheHits;
 +                return;
@@ -404,33 +419,33 @@ index dd79844fe1..3008932351 100644
          const auto str = mPath.u8string();
          std::size_t prefix = str.size();
  
-@@ -27,7 +169,9 @@ namespace VFS
-         {
-             const std::filesystem::directory_entry& entry = *it;
- 
--            if (!entry.is_directory())
-+            if (entry.is_directory())
+@@ -49,7 +198,9 @@ namespace VFS
+                 Log(Debug::Verbose) << "Ignoring " << entry.path();
+                 it.disable_recursion_pending();
+             }
+-            else if (!entry.is_directory())
++            else if (entry.is_directory())
 +                dirs.emplace_back(entry.path(), modificationTime(entry.path()));
 +            else
              {
                  const std::filesystem::path& filePath = entry.path();
                  const std::string proper = Files::pathToUnicodeString(filePath);
-@@ -52,6 +196,10 @@ namespace VFS
+@@ -77,6 +228,10 @@ namespace VFS
                      + "\" when incrementing to the next item from \"" + Files::pathToUnicodeString(prevPath)
                      + "\": " + ec.message());
          }
 +
 +        // Small folders are quick to list again; only the slow ones are worth a file
 +        if (!cacheFile.empty() && std::chrono::steady_clock::now() - started > std::chrono::milliseconds(50))
-+            saveListing(cacheFile, dirs);
++            saveListing(cacheFile, key, dirs);
      }
  
      void FileSystemArchive::listResources(FileMap& out)
 diff --git a/components/vfs/filesystemarchive.hpp b/components/vfs/filesystemarchive.hpp
-index f6b1a2ec5e..680e738514 100644
+index d56cdcc31d..46883eb6d3 100644
 --- a/components/vfs/filesystemarchive.hpp
 +++ b/components/vfs/filesystemarchive.hpp
-@@ -4,8 +4,11 @@
+@@ -4,8 +4,10 @@
  #include "archive.hpp"
  #include "file.hpp"
  
@@ -438,11 +453,10 @@ index f6b1a2ec5e..680e738514 100644
  #include <filesystem>
  #include <string>
 +#include <utility>
-+#include <vector>
+ #include <vector>
  
- namespace VFS
- {
-@@ -21,6 +24,8 @@ namespace VFS
+ namespace Loading
+@@ -27,6 +29,8 @@ namespace VFS
  
          std::string getStem() const override;
  
@@ -451,9 +465,9 @@ index f6b1a2ec5e..680e738514 100644
      private:
          std::filesystem::path mPath;
      };
-@@ -30,6 +35,13 @@ namespace VFS
-     public:
-         FileSystemArchive(const std::filesystem::path& path);
+@@ -38,6 +42,13 @@ namespace VFS
+         FileSystemArchive(const std::filesystem::path& path, const std::vector<std::string>& ignoredNames,
+             Loading::Listener* listener = nullptr);
  
 +        /// Where the file lists of data directories are kept between runs (empty: not kept). A saved list is used
 +        /// while every directory in it still has the modification time it had when the list was made, which changes
@@ -465,21 +479,22 @@ index f6b1a2ec5e..680e738514 100644
          void listResources(FileMap& out) override;
  
          bool contains(Path::NormalizedView file) const override;
-@@ -37,6 +49,9 @@ namespace VFS
+@@ -45,6 +56,10 @@ namespace VFS
          std::string getDescription() const override;
  
      private:
-+        bool loadListing(const std::filesystem::path& cacheFile);
-+        void saveListing(const std::filesystem::path& cacheFile, const std::vector<std::pair<std::filesystem::path, std::int64_t>>& dirs) const;
++        bool loadListing(const std::filesystem::path& cacheFile, const std::string& key);
++        void saveListing(const std::filesystem::path& cacheFile, const std::string& key,
++            const std::vector<std::pair<std::filesystem::path, std::int64_t>>& dirs) const;
 +
          std::map<VFS::Path::Normalized, FileSystemArchiveFile, std::less<>> mIndex;
          std::filesystem::path mPath;
      };
 diff --git a/components/vfs/registerarchives.cpp b/components/vfs/registerarchives.cpp
-index 1d03766220..ea3e976246 100644
+index c7cc4e7070..d815576c6b 100644
 --- a/components/vfs/registerarchives.cpp
 +++ b/components/vfs/registerarchives.cpp
-@@ -1,8 +1,14 @@
+@@ -1,9 +1,15 @@
  #include "registerarchives.hpp"
  
 +#include <algorithm>
@@ -490,11 +505,12 @@ index 1d03766220..ea3e976246 100644
 +#include <memory>
  #include <set>
  #include <stdexcept>
+ #include <string_view>
 +#include <thread>
  
  #include <components/debug/debuglog.hpp>
- 
-@@ -18,35 +24,102 @@ namespace VFS
+ #include <components/loadinglistener/loadinglistener.hpp>
+@@ -37,39 +43,106 @@ namespace VFS
      {
          const Files::PathContainer& dataDirs = collections.getPaths();
  
@@ -505,13 +521,6 @@ index 1d03766220..ea3e976246 100644
 +        for (const std::string& archive : archives)
          {
 -            if (collections.doesExist(*archive))
--            {
--                // Last BSA has the highest priority
--                const auto archivePath = collections.getPath(*archive);
--                Log(Debug::Info) << "Adding BSA archive " << archivePath;
--                vfs->addArchive(makeBsaArchive(archivePath, encoder));
--            }
--            else
 +            if (!collections.doesExist(archive))
 +                throw std::runtime_error("Archive '" + archive + "' not found");
 +            archivePaths.push_back(collections.getPath(archive));
@@ -542,11 +551,20 @@ index 1d03766220..ea3e976246 100644
 +                             << " ms (" << FileSystemArchive::listingCacheHits() << " from saved lists)";
 +            for (std::size_t i = 0; i < opened.size(); ++i)
              {
--                throw std::runtime_error("Archive '" + *archive + "' not found");
+-                // Last BSA has the highest priority
+-                const auto archivePath = collections.getPath(*archive);
+-                Log(Debug::Info) << "Adding BSA archive " << archivePath;
+-                vfs->addArchive(makeBsaArchive(archivePath, encoder));
 +                if (failures[i])
 +                    std::rethrow_exception(failures[i]);
 +                vfs->addArchive(std::move(opened[i]));
+                 if (listener != nullptr)
+                     listener->increaseProgress();
              }
+-            else
+-            {
+-                throw std::runtime_error("Archive '" + *archive + "' not found");
+-            }
 -        }
 +        };
  
@@ -555,6 +573,8 @@ index 1d03766220..ea3e976246 100644
 +            addArchives();
 +        else
          {
+             logInvalidIgnoredNames(ignoredNames);
+ 
              std::set<std::filesystem::path> seen;
 +            std::vector<std::filesystem::path> unique;
              for (const auto& dataDir : dataDirs)
@@ -563,7 +583,7 @@ index 1d03766220..ea3e976246 100644
 -                {
 -                    Log(Debug::Info) << "Adding data directory " << dataDir;
 -                    // Last data dir has the highest priority
--                    vfs->addArchive(std::make_unique<FileSystemArchive>(dataDir));
+-                    vfs->addArchive(std::make_unique<FileSystemArchive>(dataDir, ignoredNames, listener));
 -                }
 +                    unique.push_back(dataDir);
                  else
@@ -582,7 +602,7 @@ index 1d03766220..ea3e976246 100644
 +                {
 +                    try
 +                    {
-+                        archivesToAdd[i] = std::make_unique<FileSystemArchive>(unique[i]);
++                        archivesToAdd[i] = std::make_unique<FileSystemArchive>(unique[i], ignoredNames, listener);
 +                    }
 +                    catch (...)
 +                    {

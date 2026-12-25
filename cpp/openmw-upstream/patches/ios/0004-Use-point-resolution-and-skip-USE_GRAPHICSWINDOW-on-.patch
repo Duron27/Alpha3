@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Fri, 9 Oct 2026 17:52:11 -0400
-Subject: [PATCH 4/7] Use point resolution and skip USE_GRAPHICSWINDOW on iOS
+Subject: [PATCH 4/9] Use point resolution and skip USE_GRAPHICSWINDOW on iOS
 
 A native-scale HiDPI drawable does not match the window-unit viewport math, and OSG has no static graphics window to register for SDL there.
 ---
@@ -10,7 +10,7 @@ A native-scale HiDPI drawable does not match the window-unit viewport math, and 
  2 files changed, 13 insertions(+), 1 deletion(-)
 
 diff --git a/apps/openmw/engine.cpp b/apps/openmw/engine.cpp
-index e0bc11c523..396dbbedbc 100644
+index e09032a4f7..9aeed6aefe 100644
 --- a/apps/openmw/engine.cpp
 +++ b/apps/openmw/engine.cpp
 @@ -1,5 +1,9 @@
@@ -20,10 +20,10 @@ index e0bc11c523..396dbbedbc 100644
 +#include <TargetConditionals.h>
 +#endif
 +
+ #include <algorithm>
+ #include <atomic>
  #include <cerrno>
- #include <chrono>
- #include <future>
-@@ -551,6 +555,10 @@ void OMW::Engine::createWindow()
+@@ -768,6 +772,10 @@ void OMW::Engine::createWindow()
          flags |= SDL_WINDOW_FULLSCREEN;
      else if (windowMode == Settings::WindowMode::WindowedFullscreen)
          flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
@@ -35,7 +35,7 @@ index e0bc11c523..396dbbedbc 100644
  #ifdef ANDROID
      {
 diff --git a/components/sdlutil/sdlcursormanager.cpp b/components/sdlutil/sdlcursormanager.cpp
-index a582103ebc..af947d76d2 100644
+index d829c1c527..b4195a5933 100644
 --- a/components/sdlutil/sdlcursormanager.cpp
 +++ b/components/sdlutil/sdlcursormanager.cpp
 @@ -1,5 +1,9 @@

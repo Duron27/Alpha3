@@ -119,17 +119,16 @@ offline with glslangValidator; it needs glslang and g++ on the host.
 3. `OPENMW_LOCAL_CONFIG_DIR` points the engine at the app's global config
 4. Point resolution (no HiDPI drawable) and no `USE_GRAPHICSWINDOW` (OSG has no window system on iOS; SDL makes the window)
 5. Render stages return to the context's default framebuffer object (iOS has no framebuffer 0)
-6. No `-noall_load` when linking for iOS
-7. An OpenGL ES 3.0 context (Apple's OpenGL ES stops at 3.0), OpenGLES.framework linked, and the support library built
+6. An OpenGL ES 3.0 context (Apple's OpenGL ES stops at 3.0), OpenGLES.framework linked, and the support library built
    into the engine as on Android. Its iOS half translates the shaders to `#version 300 es` (`OPENMW_GLES_VERSION=30`,
    set by `OpenMWLauncher.swift`) and reports the context to the engine as GLSL 3.3 without compute shaders;
    `../support/src/ios.cpp` stands in for Swappy, frame generation, Zink and mimalloc. OSG is built with the same GLES
    patches as on Android plus `vcpkg-extras/ports/openmw-osg/ios/glad.patch`.
-8. ANGLE on Metal as the renderer when `OSG_USE_ANGLE` is set: a Metal window, and ANGLE's EGL context on its
+7. ANGLE on Metal as the renderer when `OSG_USE_ANGLE` is set: a Metal window, and ANGLE's EGL context on its
    CAMetalLayer from the support library
-9. The resolution list offers fractions of the native pixels as a render scale (what common/0008 does for Android), and
+8. The resolution list offers fractions of the native pixels as a render scale (what common/0008 does for Android), and
    the gamma slider sets the interface scale
-10. A native Metal renderer when `[Video] renderer = metal` (`../support/src/metal/`, as `src/vulkan/` on Android), with
+9. A native Metal renderer when `[Video] renderer = metal` (`../support/src/metal/`, as `src/vulkan/` on Android), with
     Apple's OpenGL ES 3.0 as the fallback
 
 `multiplayer/` (applied last, with `ALPHA3_MULTIPLAYER`, after `../support/multiplayer/tree` is copied in):

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Thu, 12 Nov 2026 16:30:00 -0500
-Subject: [PATCH] Lua: pcall(require, name) of a missing module answered
+Subject: [PATCH 32/35] Lua: pcall(require, name) of a missing module answered
  without an exception
 
 Mods probe their context with pcall(require, 'openmw.world') and the like. A missing module threw
@@ -10,9 +10,8 @@ system unwinder, so every probe cost two full unwinds (about 2.7 s of CPU from s
 save with a big mod list). The sandbox's pcall now checks first whether a require function made by
 requireGen can find the module (already loaded, or in the VFS); when not, it returns false and the
 same 'module not found: <name>' message without calling it. Anything else goes to the real pcall.
-
 ---
- components/lua/luastate.cpp | 43 ++++++++++++++++++++++++++++++++++++++++---
+ components/lua/luastate.cpp | 43 ++++++++++++++++++++++++++++++++++---
  1 file changed, 40 insertions(+), 3 deletions(-)
 
 diff --git a/components/lua/luastate.cpp b/components/lua/luastate.cpp
@@ -104,5 +103,3 @@ index cac4ce4afe..a858a35a1a 100644
  
          sol::set_environment(env, script);
          return call(scriptId, script);
--- 
-2.43.0

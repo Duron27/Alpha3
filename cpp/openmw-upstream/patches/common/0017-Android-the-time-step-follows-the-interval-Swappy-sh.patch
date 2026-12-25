@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Tue, 27 Oct 2026 09:49:38 -0400
-Subject: [PATCH 17/17] Android: the time step follows the interval Swappy
+Subject: [PATCH 17/35] Android: the time step follows the interval Swappy
  shows the frames at
 
 The main loop measures its own frame, which wobbles around the display interval while Swappy paces the frames, so the
@@ -12,10 +12,10 @@ measured time is near it.
  1 file changed, 9 insertions(+), 4 deletions(-)
 
 diff --git a/apps/openmw/engine.cpp b/apps/openmw/engine.cpp
-index 3bfdd6864c..e0bc11c523 100644
+index b21e11bd44..21ccb0aead 100644
 --- a/apps/openmw/engine.cpp
 +++ b/apps/openmw/engine.cpp
-@@ -524,6 +524,7 @@ void OMW::Engine::setSkipMenu(bool skipMenu, bool newGame)
+@@ -730,6 +730,7 @@ void OMW::Engine::setSkipMenu(bool skipMenu, bool newGame)
  #ifdef ANDROID
  // Alpha3's support library (C linkage, so the declaration needs no include of the library)
  extern "C" bool alpha3PrepareRenderer();
@@ -23,7 +23,7 @@ index 3bfdd6864c..e0bc11c523 100644
  #endif
  
  void OMW::Engine::createWindow()
-@@ -1086,10 +1087,14 @@ void OMW::Engine::go()
+@@ -1316,10 +1317,14 @@ void OMW::Engine::go()
      const std::chrono::steady_clock::duration maxSimulationInterval(std::chrono::milliseconds(200));
      while (!mViewer->done() && !mStateManager->hasQuitRequest())
      {

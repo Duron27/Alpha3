@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Fri, 30 Oct 2026 01:30:00 -0400
-Subject: [PATCH] iOS: resolution list of fractions of the native pixels as a
- render scale, gamma slider as interface scale
+Subject: [PATCH 8/9] iOS: resolution list of fractions of the native pixels as
+ a render scale, gamma slider as interface scale
 
 What common/0008 does for Android, on iOS. SDL lists the screen in points, once per orientation; the settings window offers 100% down to 25% of its pixels instead, applied at once. The window keeps filling the screen in points: a resolution is the scale SDL's view is rendered at (Alpha3::setRenderResolution in the support library), [Video] resolution is applied that way at startup too. As on Android, a smaller resolution makes the interface larger on the screen, and the gamma slider sets its scale ([GUI] scaling factor).
 Mouse positions are scaled from points to pixels by a fraction instead of a whole number, and a Metal window (ANGLE) reports its pixels through SDL_Metal_GetDrawableSize (SDLUtil::getDrawableSize).
@@ -20,7 +20,7 @@ Mouse positions are scaled from points to pixels by a fraction instead of a whol
  create mode 100644 components/sdlutil/drawablesize.hpp
 
 diff --git a/apps/openmw/engine.cpp b/apps/openmw/engine.cpp
-index 9942fd2baf..e259f93393 100644
+index 649ef4b2fa..1debc9681f 100644
 --- a/apps/openmw/engine.cpp
 +++ b/apps/openmw/engine.cpp
 @@ -3,6 +3,9 @@
@@ -31,9 +31,9 @@ index 9942fd2baf..e259f93393 100644
 +#include <alpha3/upstream.hpp>
 +#endif
  
- #include <cerrno>
- #include <chrono>
-@@ -638,7 +641,7 @@ void OMW::Engine::createWindow()
+ #include <algorithm>
+ #include <atomic>
+@@ -844,7 +847,7 @@ void OMW::Engine::createWindow()
          int w, h;
          SDL_GetWindowSize(mWindow, &w, &h);
          int dw, dh;
@@ -42,7 +42,7 @@ index 9942fd2baf..e259f93393 100644
          if (dw != w || dh != h)
          {
              SDL_SetWindowSize(mWindow, width / (dw / w), height / (dh / h));
-@@ -648,7 +651,7 @@ void OMW::Engine::createWindow()
+@@ -854,7 +857,7 @@ void OMW::Engine::createWindow()
  
          osg::ref_ptr<osg::GraphicsContext::Traits> traits = new osg::GraphicsContext::Traits;
          SDL_GetWindowPosition(mWindow, &traits->x, &traits->y);
@@ -51,7 +51,7 @@ index 9942fd2baf..e259f93393 100644
          traits->windowName = SDL_GetWindowTitle(mWindow);
          traits->windowDecoration = !(SDL_GetWindowFlags(mWindow) & SDL_WINDOW_BORDERLESS);
          traits->screenNum = SDL_GetWindowDisplayIndex(mWindow);
-@@ -691,6 +694,10 @@ void OMW::Engine::createWindow()
+@@ -897,6 +900,10 @@ void OMW::Engine::createWindow()
      alpha3InstallVulkanRenderer(camera.get());
  #endif
      camera->setViewport(0, 0, graphicsWindow->getTraits()->width, graphicsWindow->getTraits()->height);
@@ -63,10 +63,10 @@ index 9942fd2baf..e259f93393 100644
      osg::ref_ptr<SceneUtil::OperationSequence> realizeOperations = new SceneUtil::OperationSequence(false);
      mViewer->setRealizeOperation(realizeOperations);
 diff --git a/apps/openmw/mwgui/settingswindow.cpp b/apps/openmw/mwgui/settingswindow.cpp
-index a5541a653d..91c77b6e6c 100644
+index 53e878dc15..13ba5c6417 100644
 --- a/apps/openmw/mwgui/settingswindow.cpp
 +++ b/apps/openmw/mwgui/settingswindow.cpp
-@@ -15,6 +15,13 @@
+@@ -16,6 +16,13 @@
  
  #include <SDL_video.h>
  
@@ -80,7 +80,7 @@ index a5541a653d..91c77b6e6c 100644
  #include <components/debug/debuglog.hpp>
  #include <components/files/configurationmanager.hpp>
  #include <components/l10n/manager.hpp>
-@@ -269,7 +276,7 @@ namespace MWGui
+@@ -273,7 +280,7 @@ namespace MWGui
          getWidget(unusedSlider, widgetName);
          unusedSlider->setVisible(false);
  
@@ -89,8 +89,8 @@ index a5541a653d..91c77b6e6c 100644
          {
              // Gamma does nothing on Android: its slider sets the interface scale instead, applied at once
              MyGUI::ScrollBar* scaleSlider;
-@@ -332,7 +339,7 @@ namespace MWGui
-         getWidget(mObjectShadowsButton, "ObjectShadowsButton");
+@@ -337,7 +344,7 @@ namespace MWGui
+         getWidget(mShadowPlanesComputationMethod, "ShadowPlanesComputationMethod");
          getWidget(mShadowMapResolution, "ShadowMapResolution");
  
 -#if !defined(WIN32) && !defined(ANDROID)
@@ -98,7 +98,7 @@ index a5541a653d..91c77b6e6c 100644
          // hide gamma controls since it currently does not work under Linux
          MyGUI::ScrollBar* gammaSlider;
          getWidget(gammaSlider, "GammaSlider");
-@@ -401,14 +408,21 @@ namespace MWGui
+@@ -408,14 +415,21 @@ namespace MWGui
          // fill resolution list
          const int screen = Settings::video().mScreen;
          std::vector<std::pair<int, int>> resolutions;
@@ -123,7 +123,7 @@ index a5541a653d..91c77b6e6c 100644
              for (const int percent : { 100, 90, 80, 75, 67, 60, 50, 40, 33, 25 })
              {
                  const int w = (nativeW * percent / 100) / 2 * 2;
-@@ -542,7 +556,7 @@ namespace MWGui
+@@ -557,7 +571,7 @@ namespace MWGui
          if (index == MyGUI::ITEM_NONE)
              return;
  
@@ -133,10 +133,10 @@ index a5541a653d..91c77b6e6c 100644
          onResolutionAccept();
          return;
 diff --git a/apps/openmw/mwgui/windowmanagerimp.cpp b/apps/openmw/mwgui/windowmanagerimp.cpp
-index e15b6f35e1..1f6cbd1056 100644
+index 44bbde6a03..99b9601046 100644
 --- a/apps/openmw/mwgui/windowmanagerimp.cpp
 +++ b/apps/openmw/mwgui/windowmanagerimp.cpp
-@@ -16,6 +16,15 @@
+@@ -18,6 +18,15 @@
  #include <MyGUI_PointerManager.h>
  #include <MyGUI_UString.h>
  
@@ -152,7 +152,7 @@ index e15b6f35e1..1f6cbd1056 100644
  // For BT_NO_PROFILE
  #include <LinearMath/btQuickprof.h>
  
-@@ -209,7 +218,7 @@ namespace MWGui
+@@ -214,7 +223,7 @@ namespace MWGui
          int w, h;
          SDL_GetWindowSize(window, &w, &h);
          int dw, dh;
@@ -161,7 +161,7 @@ index e15b6f35e1..1f6cbd1056 100644
  
          mScalingFactor = Settings::gui().mScalingFactor * (dw / w);
          constexpr VFS::Path::NormalizedView resourcePath("mygui");
-@@ -1318,7 +1327,7 @@ namespace MWGui
+@@ -1313,7 +1322,7 @@ namespace MWGui
                  mVideoWrapper->setSyncToVBlank(Settings::video().mVsyncMode);
              else if (setting.first == "Video" && (setting.second == "gamma" || setting.second == "contrast"))
                  mVideoWrapper->setGammaContrast(Settings::video().mGamma, Settings::video().mContrast);
@@ -170,7 +170,7 @@ index e15b6f35e1..1f6cbd1056 100644
              // the settings window's interface scale slider: laid out again at once, as after a resize
              else if (setting.first == "GUI" && setting.second == "scaling factor")
                  windowResized(Settings::video().mResolutionX, Settings::video().mResolutionY);
-@@ -1352,6 +1361,11 @@ namespace MWGui
+@@ -1347,6 +1356,11 @@ namespace MWGui
          // the settings window's interface scale slider may have changed it
          mScalingFactor = Settings::gui().mScalingFactor;
          mGuiPlatform->getRenderManagerPtr()->setScalingFactor(mScalingFactor);

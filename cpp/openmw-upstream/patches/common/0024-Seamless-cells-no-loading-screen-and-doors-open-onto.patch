@@ -1,7 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Thu, 5 Nov 2026 10:00:00 -0500
-Subject: [PATCH 24/24] Seamless cells: no loading screen, and doors walked through
+Subject: [PATCH 24/35] Seamless cells: no loading screen, and doors walked
+ through
 
 With [Cells] seamless cells (Alpha3::seamlessCells) a cell change after the first goes without the fade and the
 loading screen: Scene takes a quiet loading listener for the cell grid, the terrain preload and the interior load.
@@ -15,10 +16,26 @@ The player walks through the doorway: mwphysics' actor sweeps and unstuck let th
 (Alpha3::doorwayPassable). Crossing it they are in the other cell at the same place and heading, the door there open
 behind them.
 ---
+ apps/openmw/CMakeLists.txt                    |   2 +-
+ apps/openmw/mwclass/door.cpp                  |  10 +
+ apps/openmw/mwphysics/actorconvexcallback.cpp |   7 +
+ apps/openmw/mwphysics/movementsolver.cpp      |   8 +
+ apps/openmw/mwworld/scene.cpp                 | 100 +-
+ apps/openmw/mwworld/scene.hpp                 |   6 +
+ apps/openmw/mwworld/seamlessdoors.cpp         | 880 ++++++++++++++++++
+ apps/openmw/mwworld/seamlessdoors.hpp         | 143 +++
+ apps/openmw/mwworld/weather.cpp               |  21 +-
+ apps/openmw/mwworld/worldimp.cpp              |   9 +
+ components/terrain/world.hpp                  |   3 +
+ 11 files changed, 1179 insertions(+), 10 deletions(-)
+ create mode 100644 apps/openmw/mwworld/seamlessdoors.cpp
+ create mode 100644 apps/openmw/mwworld/seamlessdoors.hpp
+
 diff --git a/apps/openmw/CMakeLists.txt b/apps/openmw/CMakeLists.txt
+index f9c9ecbab7..40e6897e3a 100644
 --- a/apps/openmw/CMakeLists.txt
 +++ b/apps/openmw/CMakeLists.txt
-@@ -76,7 +76,7 @@
+@@ -76,7 +76,7 @@ add_openmw_dir (mwsound
      )
  
  add_openmw_dir (mwworld
@@ -28,6 +45,7 @@ diff --git a/apps/openmw/CMakeLists.txt b/apps/openmw/CMakeLists.txt
      worldmodel localscripts customdata inventorystore ptr actionopen actionread actionharvest
      actionequip timestamp actionalchemy cellstore actionapply actioneat
 diff --git a/apps/openmw/mwclass/door.cpp b/apps/openmw/mwclass/door.cpp
+index 507a4d92d5..26a47752a9 100644
 --- a/apps/openmw/mwclass/door.cpp
 +++ b/apps/openmw/mwclass/door.cpp
 @@ -22,7 +22,9 @@
@@ -40,7 +58,7 @@ diff --git a/apps/openmw/mwclass/door.cpp b/apps/openmw/mwclass/door.cpp
  #include "../mwworld/worldmodel.hpp"
  
  #include "../mwgui/tooltips.hpp"
-@@ -192,6 +194,14 @@
+@@ -192,6 +194,14 @@ namespace MWClass
                  }
                  else
                  {
@@ -55,7 +73,73 @@ diff --git a/apps/openmw/mwclass/door.cpp b/apps/openmw/mwclass/door.cpp
                      std::unique_ptr<MWWorld::Action> action = std::make_unique<MWWorld::ActionTeleport>(
                          ptr.getCellRef().getDestCell(), ptr.getCellRef().getDoorDest(), true);
                      action->setSound(openSound);
+diff --git a/apps/openmw/mwphysics/actorconvexcallback.cpp b/apps/openmw/mwphysics/actorconvexcallback.cpp
+index 7d01b62e11..2a6f26ec5e 100644
+--- a/apps/openmw/mwphysics/actorconvexcallback.cpp
++++ b/apps/openmw/mwphysics/actorconvexcallback.cpp
+@@ -5,6 +5,8 @@
+ #include <BulletCollision/CollisionDispatch/btCollisionObject.h>
+ #include <components/misc/convert.hpp>
+ 
++#include <alpha3/upstream.hpp>
++
+ #include "projectile.hpp"
+ 
+ namespace MWPhysics
+@@ -93,6 +95,11 @@ namespace MWPhysics
+                 = convexResult.m_hitCollisionObject->getWorldTransform().getBasis() * convexResult.m_hitNormalLocal;
+         }
+ 
++        // Alpha3: the doorway of an open door the player walks through
++        if (Alpha3::doorwayPassable(
++                mMe, Misc::Convert::toOsg(convexResult.m_hitPointLocal), Misc::Convert::toOsg(hitNormalWorld)))
++            return 1;
++
+         // dot product of the motion vector against the collision contact normal
+         btScalar dotCollision = mMotion.dot(hitNormalWorld);
+         if (dotCollision <= mMinCollisionDot)
+diff --git a/apps/openmw/mwphysics/movementsolver.cpp b/apps/openmw/mwphysics/movementsolver.cpp
+index be76e33930..48f294f36a 100644
+--- a/apps/openmw/mwphysics/movementsolver.cpp
++++ b/apps/openmw/mwphysics/movementsolver.cpp
+@@ -7,6 +7,8 @@
+ #include <components/esm3/loadgmst.hpp>
+ #include <components/misc/convert.hpp>
+ 
++#include <alpha3/upstream.hpp>
++
+ #include "../mwbase/environment.hpp"
+ 
+ #include "../mwworld/esmstore.hpp"
+@@ -40,6 +42,7 @@ namespace MWPhysics
+         public:
+             explicit ContactCollectionCallback(const btCollisionObject& me, const osg::Vec3f& velocity)
+                 : mVelocity(Misc::Convert::toBullet(velocity))
++                , mMe(&me)
+             {
+                 assert(isActor(&me));
+                 m_collisionFilterGroup = me.getBroadphaseHandle()->m_collisionFilterGroup;
+@@ -55,6 +58,10 @@ namespace MWPhysics
+                 // >=, that would break detection when not moving)
+                 if (contact.m_normalWorldOnB.dot(mVelocity) > 0.0)
+                     return 0.0;
++                // Alpha3: the doorway of an open door the player walks through
++                if (Alpha3::doorwayPassable(mMe, Misc::Convert::toOsg(contact.getPositionWorldOnB()),
++                        Misc::Convert::toOsg(contact.m_normalWorldOnB)))
++                    return 0.0;
+                 auto delta = contact.m_normalWorldOnB * -contact.m_distance1;
+                 mContactSum += delta;
+                 mMaxX = std::max(std::abs(delta.x()), mMaxX);
+@@ -83,6 +90,7 @@ namespace MWPhysics
+ 
+         protected:
+             btVector3 mVelocity;
++            const btCollisionObject* mMe;
+         };
+     }
+ 
 diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
+index c7c9fdd0a0..1c911af020 100644
 --- a/apps/openmw/mwworld/scene.cpp
 +++ b/apps/openmw/mwworld/scene.cpp
 @@ -1,5 +1,6 @@
@@ -65,7 +149,7 @@ diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
  #include <atomic>
  #include <chrono>
  #include <limits>
-@@ -53,6 +54,8 @@
+@@ -55,6 +56,8 @@
  #include "player.hpp"
  #include "worldimp.hpp"
  
@@ -74,7 +158,7 @@ diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
  namespace
  {
      using MWWorld::RotationOrder;
-@@ -104,6 +107,20 @@
+@@ -106,6 +109,20 @@ namespace
          return ptr.getClass().getCorrectedModel(ptr);
      }
  
@@ -95,7 +179,7 @@ diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
      // Null node meant to distinguish objects that aren't in the scene from paged objects
      // TODO: find a more clever way to make paging exclusion more reliable?
      static osg::ref_ptr<SceneUtil::PositionAttitudeTransform> pagedNode = new SceneUtil::PositionAttitudeTransform;
-@@ -357,6 +374,8 @@
+@@ -361,6 +378,8 @@ namespace MWWorld
              mChangeCellGridRequest.reset();
          }
  
@@ -104,7 +188,7 @@ diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
          mPreloader->updateCache(mRendering.getReferenceTime());
          preloadCells(duration);
      }
-@@ -366,6 +385,7 @@
+@@ -370,6 +389,7 @@ namespace MWWorld
          if (mActiveCells.find(cell) == mActiveCells.end())
              return;
          Log(Debug::Info) << "Unloading cell " << cell->getCell()->getDescription();
@@ -112,7 +196,7 @@ diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
  
          ListAndResetObjectsVisitor visitor;
  
-@@ -496,6 +516,7 @@
+@@ -500,6 +520,7 @@ namespace MWWorld
          if (respawn)
              cell.respawn();
  
@@ -120,7 +204,7 @@ diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
          insertCell(cell, loadingListener, navigatorUpdateGuard);
  
          mRendering.addCell(&cell);
-@@ -670,7 +691,7 @@
+@@ -674,7 +695,7 @@ namespace MWWorld
              cellsPositionsToLoad.emplace_back(x, y);
          });
  
@@ -129,7 +213,7 @@ diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
          Loading::ScopedLoad load(loadingListener);
          loadingListener->setLabel("#{OMWEngine:LoadingExterior}");
          loadingListener->setProgressRange(refsToLoad);
-@@ -932,11 +953,11 @@
+@@ -936,11 +957,11 @@ namespace MWWorld
          std::string_view cellName, const ESM::Position& position, bool adjustPlayerPos, bool changeEvent)
      {
          CellStore& cell = mWorld.getWorldModel().getInterior(cellName);
@@ -143,7 +227,7 @@ diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
          loadingListener->setLabel("#{OMWEngine:LoadingInterior}");
          Loading::ScopedLoad load(loadingListener);
  
-@@ -947,7 +968,8 @@
+@@ -951,7 +972,8 @@ namespace MWWorld
  
              if (adjustPlayerPos)
                  mWorld.getPlayerPtr().getClass().adjustPosition(mWorld.getPlayerPtr(), true);
@@ -153,7 +237,7 @@ diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
              return;
          }
  
-@@ -998,8 +1020,8 @@
+@@ -1004,8 +1026,8 @@ namespace MWWorld
      void Scene::changeToExteriorCell(
          const ESM::RefId& extCellId, const ESM::Position& position, bool adjustPlayerPos, bool changeEvent)
      {
@@ -162,9 +246,9 @@ diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
 +        const bool useFading = changeEvent && !seamlessChange(mCurrentCell);
 +        if (useFading)
              MWBase::Environment::get().getWindowManager()->fadeScreenOut(0.5);
-         CellStore& current = mWorld.getWorldModel().getCell(extCellId);
  
-@@ -1010,7 +1032,7 @@
+         MWBase::Environment::get().getSoundManager()->resetAcousticSpace();
+@@ -1019,7 +1041,7 @@ namespace MWWorld
  
          changePlayerCell(current, position, adjustPlayerPos);
  
@@ -173,7 +257,7 @@ diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
              MWBase::Environment::get().getWindowManager()->fadeScreenIn(0.5);
  
          MWBase::Environment::get().getWorld()->getPostProcessor()->setExteriorFlag(true);
-@@ -1032,6 +1054,23 @@
+@@ -1041,6 +1063,23 @@ namespace MWWorld
          const bool isInterior = !cell.isExterior();
          InsertVisitor insertVisitor(cell, loadingListener);
          cell.forEach(insertVisitor);
@@ -197,7 +281,7 @@ diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
          insertVisitor.insert(
              [&](const MWWorld::Ptr& ptr) { addObject(ptr, mWorld, mPagedRefs, *mPhysics, mRendering); });
          insertVisitor.insert([&](const MWWorld::Ptr& ptr) {
-@@ -1039,6 +1078,51 @@
+@@ -1048,6 +1087,51 @@ namespace MWWorld
          });
      }
  
@@ -249,7 +333,7 @@ diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
      void Scene::addObjectToScene(const Ptr& ptr)
      {
          const bool isInterior = mCurrentCell && !mCurrentCell->isExterior();
-@@ -1292,7 +1376,7 @@
+@@ -1301,7 +1385,7 @@ namespace MWWorld
          if (!sync)
              return;
  
@@ -259,9 +343,10 @@ diff --git a/apps/openmw/mwworld/scene.cpp b/apps/openmw/mwworld/scene.cpp
  
          loadingListener->setLabel("#{OMWEngine:InitializingData}");
 diff --git a/apps/openmw/mwworld/scene.hpp b/apps/openmw/mwworld/scene.hpp
+index 6e25c3220c..92422f8020 100644
 --- a/apps/openmw/mwworld/scene.hpp
 +++ b/apps/openmw/mwworld/scene.hpp
-@@ -121,6 +121,12 @@
+@@ -120,6 +120,12 @@ namespace MWWorld
          void insertCell(CellStore& cell, Loading::Listener* loadingListener,
              const DetourNavigator::UpdateGuard* navigatorUpdateGuard);
  
@@ -274,166 +359,9 @@ diff --git a/apps/openmw/mwworld/scene.hpp b/apps/openmw/mwworld/scene.hpp
          osg::Vec2i mCurrentGridCenter;
  
          // Load and unload cells as necessary to create a cell grid with "X" and "Y" in the center
-diff --git a/apps/openmw/mwworld/worldimp.cpp b/apps/openmw/mwworld/worldimp.cpp
---- a/apps/openmw/mwworld/worldimp.cpp
-+++ b/apps/openmw/mwworld/worldimp.cpp
-@@ -1,4 +1,5 @@
- #include "worldimp.hpp"
-+#include "seamlessdoors.hpp"
- 
- #include <charconv>
- #include <vector>
-@@ -506,6 +507,7 @@
- 
-     World::~World()
-     {
-+        SeamlessDoors::destroy();
-         // Must be cleared before mRendering is destroyed
-         if (mProjectileManager)
-             mProjectileManager->clear();
-@@ -1598,6 +1600,13 @@
- 
-         mWorldScene->update(duration);
- 
-+        if (!paused)
-+            if (SeamlessDoors* seamless = SeamlessDoors::get())
-+            {
-+                const MWPhysics::Actor* player = mPhysics->getActor(getPlayerPtr());
-+                seamless->update(duration, player ? player->getCollisionObject() : nullptr);
-+            }
-+
-         mRendering->update(duration, paused);
- 
-         updateSoundListener();
-diff --git a/apps/openmw/mwworld/weather.cpp b/apps/openmw/mwworld/weather.cpp
---- a/apps/openmw/mwworld/weather.cpp
-+++ b/apps/openmw/mwworld/weather.cpp
-@@ -1,5 +1,7 @@
- #include "weather.hpp"
- 
-+#include <optional>
-+
- #include <components/esm/stringrefid.hpp>
- #include <components/misc/resourcehelpers.hpp>
- #include <components/resource/resourcesystem.hpp>
-@@ -12,6 +14,8 @@
- #include <components/esm3/loadregn.hpp>
- #include <components/esm3/weatherstate.hpp>
- 
-+#include <alpha3/upstream.hpp>
-+
- #include "../mwbase/environment.hpp"
- #include "../mwbase/soundmanager.hpp"
- #include "../mwbase/world.hpp"
-@@ -904,6 +908,21 @@
-         else
-             mNightDayMode = Default;
- 
-+        // Alpha3: the weather outside, also for the view out through an open door from inside
-+        std::optional<MWRender::WeatherResult> outside;
-+        if (isExterior || Alpha3::seamlessDoors())
-+        {
-+            outside = calculateWeatherResult(time.getHour(), duration, paused);
-+            if (Alpha3::seamlessDoors())
-+            {
-+                Alpha3::setOutsideLight(
-+                    outside->mFogColor, outside->mSkyColor, outside->mAmbientColor, outside->mSunColor);
-+                Alpha3::setOutsideClouds(std::string(outside->mCloudTexture.value()),
-+                    std::string(outside->mNextCloudTexture.value()), outside->mCloudBlendFactor,
-+                    outside->mCloudSpeed, paused ? 0.f : duration);
-+            }
-+        }
-+
-         if (!isExterior)
-         {
-             mRendering.setSkyEnabled(false);
-@@ -914,7 +933,7 @@
-             return;
-         }
- 
--        const MWRender::WeatherResult result = calculateWeatherResult(time.getHour(), duration, paused);
-+        const MWRender::WeatherResult& result = *outside;
- 
-         if (!paused)
-         {
-diff --git a/apps/openmw/mwphysics/actorconvexcallback.cpp b/apps/openmw/mwphysics/actorconvexcallback.cpp
---- a/apps/openmw/mwphysics/actorconvexcallback.cpp
-+++ b/apps/openmw/mwphysics/actorconvexcallback.cpp
-@@ -5,6 +5,8 @@
- #include <BulletCollision/CollisionDispatch/btCollisionObject.h>
- #include <components/misc/convert.hpp>
- 
-+#include <alpha3/upstream.hpp>
-+
- #include "projectile.hpp"
- 
- namespace MWPhysics
-@@ -91,6 +93,11 @@
-                 = convexResult.m_hitCollisionObject->getWorldTransform().getBasis() * convexResult.m_hitNormalLocal;
-         }
- 
-+        // Alpha3: the doorway of an open door the player walks through
-+        if (Alpha3::doorwayPassable(
-+                mMe, Misc::Convert::toOsg(convexResult.m_hitPointLocal), Misc::Convert::toOsg(hitNormalWorld)))
-+            return 1;
-+
-         // dot product of the motion vector against the collision contact normal
-         btScalar dotCollision = mMotion.dot(hitNormalWorld);
-         if (dotCollision <= mMinCollisionDot)
-diff --git a/apps/openmw/mwphysics/movementsolver.cpp b/apps/openmw/mwphysics/movementsolver.cpp
---- a/apps/openmw/mwphysics/movementsolver.cpp
-+++ b/apps/openmw/mwphysics/movementsolver.cpp
-@@ -7,6 +7,8 @@
- #include <components/esm3/loadgmst.hpp>
- #include <components/misc/convert.hpp>
- 
-+#include <alpha3/upstream.hpp>
-+
- #include "../mwbase/environment.hpp"
- 
- #include "../mwworld/esmstore.hpp"
-@@ -39,6 +41,7 @@
-         public:
-             explicit ContactCollectionCallback(const btCollisionObject& me, const osg::Vec3f& velocity)
-                 : mVelocity(Misc::Convert::toBullet(velocity))
-+                , mMe(&me)
-             {
-                 m_collisionFilterGroup = me.getBroadphaseHandle()->m_collisionFilterGroup;
-                 m_collisionFilterMask = me.getBroadphaseHandle()->m_collisionFilterMask & ~CollisionType_Projectile;
-@@ -54,6 +57,10 @@
-                 // >=, that would break detection when not moving)
-                 if (contact.m_normalWorldOnB.dot(mVelocity) > 0.0)
-                     return 0.0;
-+                // Alpha3: the doorway of an open door the player walks through
-+                if (Alpha3::doorwayPassable(mMe, Misc::Convert::toOsg(contact.getPositionWorldOnB()),
-+                        Misc::Convert::toOsg(contact.m_normalWorldOnB)))
-+                    return 0.0;
-                 auto delta = contact.m_normalWorldOnB * -contact.m_distance1;
-                 mContactSum += delta;
-                 mMaxX = std::max(std::abs(delta.x()), mMaxX);
-@@ -82,6 +89,7 @@
- 
-         protected:
-             btVector3 mVelocity;
-+            const btCollisionObject* mMe;
-         };
-     }
- 
-diff --git a/components/terrain/world.hpp b/components/terrain/world.hpp
---- a/components/terrain/world.hpp
-+++ b/components/terrain/world.hpp
-@@ -112,6 +112,9 @@
- 
-         void setActiveGrid(const osg::Vec4i& grid) { mActiveGrid = grid; }
- 
-+        // Alpha3: the terrain seen out through an open door
-+        ChunkManager* getChunkManager() { return mChunkManager.get(); }
-+
-     protected:
-         Storage* mStorage;
- 
 diff --git a/apps/openmw/mwworld/seamlessdoors.cpp b/apps/openmw/mwworld/seamlessdoors.cpp
 new file mode 100644
+index 0000000000..c227d98388
 --- /dev/null
 +++ b/apps/openmw/mwworld/seamlessdoors.cpp
 @@ -0,0 +1,880 @@
@@ -1319,6 +1247,7 @@ new file mode 100644
 +}
 diff --git a/apps/openmw/mwworld/seamlessdoors.hpp b/apps/openmw/mwworld/seamlessdoors.hpp
 new file mode 100644
+index 0000000000..2f9e866262
 --- /dev/null
 +++ b/apps/openmw/mwworld/seamlessdoors.hpp
 @@ -0,0 +1,143 @@
@@ -1465,6 +1394,101 @@ new file mode 100644
 +}
 +
 +#endif
--- 
-2.47.0
-
+diff --git a/apps/openmw/mwworld/weather.cpp b/apps/openmw/mwworld/weather.cpp
+index c7d8e38ed5..86c6b3fd02 100644
+--- a/apps/openmw/mwworld/weather.cpp
++++ b/apps/openmw/mwworld/weather.cpp
+@@ -1,5 +1,7 @@
+ #include "weather.hpp"
+ 
++#include <optional>
++
+ #include <components/esm/stringrefid.hpp>
+ #include <components/misc/resourcehelpers.hpp>
+ #include <components/resource/resourcesystem.hpp>
+@@ -12,6 +14,8 @@
+ #include <components/esm3/loadregn.hpp>
+ #include <components/esm3/weatherstate.hpp>
+ 
++#include <alpha3/upstream.hpp>
++
+ #include "../mwbase/environment.hpp"
+ #include "../mwbase/soundmanager.hpp"
+ #include "../mwbase/world.hpp"
+@@ -863,6 +867,21 @@ namespace MWWorld
+         else
+             mNightDayMode = Default;
+ 
++        // Alpha3: the weather outside, also for the view out through an open door from inside
++        std::optional<MWRender::WeatherResult> outside;
++        if (isExterior || Alpha3::seamlessDoors())
++        {
++            outside = calculateWeatherResult(time.getHour(), duration, paused);
++            if (Alpha3::seamlessDoors())
++            {
++                Alpha3::setOutsideLight(
++                    outside->mFogColor, outside->mSkyColor, outside->mAmbientColor, outside->mSunColor);
++                Alpha3::setOutsideClouds(std::string(outside->mCloudTexture.value()),
++                    std::string(outside->mNextCloudTexture.value()), outside->mCloudBlendFactor,
++                    outside->mCloudSpeed, paused ? 0.f : duration);
++            }
++        }
++
+         if (!isExterior)
+         {
+             mRendering.setSkyEnabled(false);
+@@ -873,7 +892,7 @@ namespace MWWorld
+             return;
+         }
+ 
+-        const MWRender::WeatherResult result = calculateWeatherResult(time.getHour(), duration, paused);
++        const MWRender::WeatherResult& result = *outside;
+ 
+         if (!paused)
+         {
+diff --git a/apps/openmw/mwworld/worldimp.cpp b/apps/openmw/mwworld/worldimp.cpp
+index f58b65c070..a3e7450159 100644
+--- a/apps/openmw/mwworld/worldimp.cpp
++++ b/apps/openmw/mwworld/worldimp.cpp
+@@ -1,4 +1,5 @@
+ #include "worldimp.hpp"
++#include "seamlessdoors.hpp"
+ 
+ #include <charconv>
+ #include <vector>
+@@ -527,6 +528,7 @@ namespace MWWorld
+ 
+     World::~World()
+     {
++        SeamlessDoors::destroy();
+         // Must be cleared before mRendering is destroyed
+         if (mProjectileManager)
+             mProjectileManager->clear();
+@@ -1611,6 +1613,13 @@ namespace MWWorld
+ 
+         mWorldScene->update(duration);
+ 
++        if (!paused)
++            if (SeamlessDoors* seamless = SeamlessDoors::get())
++            {
++                const MWPhysics::Actor* player = mPhysics->getActor(getPlayerPtr());
++                seamless->update(duration, player ? player->getCollisionObject() : nullptr);
++            }
++
+         mRendering->update(duration, paused);
+ 
+         updateSoundListener();
+diff --git a/components/terrain/world.hpp b/components/terrain/world.hpp
+index 83e7889aed..c2205a21be 100644
+--- a/components/terrain/world.hpp
++++ b/components/terrain/world.hpp
+@@ -112,6 +112,9 @@ namespace Terrain
+ 
+         void setActiveGrid(const osg::Vec4i& grid) { mActiveGrid = grid; }
+ 
++        // Alpha3: the terrain seen out through an open door
++        ChunkManager* getChunkManager() { return mChunkManager.get(); }
++
+     protected:
+         Storage* mStorage;
+ 

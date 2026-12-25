@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Duron27 <duron27@gmail.com>
 Date: Tue, 27 Oct 2026 09:46:54 -0400
-Subject: [PATCH 14/17] Files: archive and content file reads come from a
+Subject: [PATCH 14/35] Files: archive and content file reads come from a
  memory mapping
 
 ConstrainedFileStreamBuf maps its region where the platform can, so reads are copies and seeks move a pointer. It read
@@ -14,7 +14,7 @@ trips to another process per 8 KiB. Content files are read through it too, inste
  3 files changed, 86 insertions(+), 17 deletions(-)
 
 diff --git a/components/esm3/esmreader.cpp b/components/esm3/esmreader.cpp
-index adb0d1c103..98dfbaa92a 100644
+index c655f3ad07..715acee720 100644
 --- a/components/esm3/esmreader.cpp
 +++ b/components/esm3/esmreader.cpp
 @@ -4,6 +4,7 @@
@@ -25,7 +25,7 @@ index adb0d1c103..98dfbaa92a 100644
  #include <components/files/conversion.hpp>
  #include <components/files/openfile.hpp>
  #include <components/misc/strings/algorithm.hpp>
-@@ -129,7 +130,7 @@ namespace ESM
+@@ -130,7 +131,7 @@ namespace ESM
  
      void ESMReader::openRaw(const std::filesystem::path& filename)
      {
@@ -34,7 +34,7 @@ index adb0d1c103..98dfbaa92a 100644
      }
  
      void ESMReader::open(std::unique_ptr<std::istream>&& stream, const std::filesystem::path& name)
-@@ -146,7 +147,7 @@ namespace ESM
+@@ -147,7 +148,7 @@ namespace ESM
  
      void ESMReader::open(const std::filesystem::path& file)
      {
