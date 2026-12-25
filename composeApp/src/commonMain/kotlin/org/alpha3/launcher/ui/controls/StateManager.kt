@@ -157,7 +157,7 @@ object UIStateManager {
 
     // This is needed for now in Activities
     var tempCodeGroup by mutableStateOf("OpenMW")
-    val gameList = arrayOf("OpenMW", "Dethrace", "UQM")
+    val gameList = arrayOf("OpenMW", "Dethrace", "UQM", "NOLF", "NOLF2")
     // "fork" or "upstream", see GameFilesPreferences.OPENMW_ENGINE_KEY
     var openmwEngine by mutableStateOf("upstream")
     val openmwEngines = arrayOf("fork", "upstream")

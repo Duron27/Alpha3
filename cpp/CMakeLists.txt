@@ -711,6 +711,12 @@ if(NOT ALPHA3_DEPS_ONLY)
         add_subdirectory(dethrace)
         add_subdirectory(MegaMod)
         add_dependencies(Alpha3 dethrace uqm copy_zink copy_angle)
+        # LithTech + NOLF1/NOLF2: private build, only when the lithtech checkout is next to alpha3
+        set(LITHTECH_SOURCE_DIR "${CMAKE_SOURCE_DIR}/../../lithtech" CACHE PATH "lithtech checkout (private NOLF build)")
+        if(EXISTS "${LITHTECH_SOURCE_DIR}/runtime/client/CMakeLists.txt")
+            add_subdirectory(lithtech)
+            add_dependencies(Alpha3 lithtech)
+        endif()
         if(ALPHA3_OPENMW_FORK)
             # kram makes the .ktx files the fork loads in place of DXT; stock OpenMW converts DXT itself (and ahead of the
             # game with the launcher's texture pre-pass, openmw-upstream/support/texconv), so it is only built with the fork

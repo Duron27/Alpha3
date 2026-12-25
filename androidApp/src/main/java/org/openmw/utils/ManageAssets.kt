@@ -127,7 +127,7 @@ class UserManageAssets(val context: Context) {
 
         assetCopier.copy("$shared/openmw", OpenMWPaths.GLOBAL_CONFIG)
         // Setup storage directories
-        listOf("OpenMW/Override", "OpenMW/CACHE", "OpenMW/Mods", "alpha3_generated", "config", "dethrace", "uqm", "uqm/content").forEach { dir ->
+        listOf("OpenMW/Override", "OpenMW/CACHE", "OpenMW/Mods", "alpha3_generated", "config", "dethrace", "uqm", "uqm/content", "nolf", "nolf2").forEach { dir ->
             ensureDirectoryExists("${OpenMWPaths.USER_FILE_STORAGE}/$dir")
         }
         if (!File("${OpenMWPaths.USER_FILE_STORAGE}/.nomedia").exists()) {

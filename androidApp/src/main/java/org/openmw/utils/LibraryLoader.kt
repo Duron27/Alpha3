@@ -6,6 +6,7 @@ import org.openmw.OPENMW_MAIN_LIB
 import org.openmw.OPENMW_UPSTREAM_MAIN_LIB
 import org.openmw.UQM_MAIN_LIB
 import org.openmw.DETHRACE_MAIN_LIB
+import org.openmw.LITHTECH_MAIN_LIB
 
 object LibraryLoader {
     private const val TAG = "LibraryLoader"
@@ -17,6 +18,7 @@ object LibraryLoader {
             "OpenMW" -> base + if (UIStateManager.useUpstreamEngine) "openmw_upstream" else "openmw"
             "UQM" -> base + "uqm"
             "Dethrace" -> base + "dethrace"
+            "NOLF", "NOLF2" -> base + "mpg123" + "lithtech"
             else -> emptyArray()
         }
 
@@ -36,6 +38,7 @@ object LibraryLoader {
             "OpenMW" -> if (UIStateManager.useUpstreamEngine) OPENMW_UPSTREAM_MAIN_LIB else OPENMW_MAIN_LIB
             "UQM" -> UQM_MAIN_LIB
             "Dethrace" -> DETHRACE_MAIN_LIB
+            "NOLF", "NOLF2" -> LITHTECH_MAIN_LIB
             else -> ""
         }
     }

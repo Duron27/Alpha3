@@ -227,6 +227,8 @@ class EngineActivity : SDLActivity() {
             org.openmw.utils.ensureUqmContent(this)
             UIStateManager.uqmInfoProvider = { org.openmw.utils.uqmInfoText() }
         }
+        // LithTech (NOLF1/NOLF2): the game's folder and its libraries
+        org.openmw.utils.Lithtech.setEnvironment(UIStateManager.tempCodeGroup)
         // The engine libraries load inside super.onCreate and read some variables as they load (OSG_NOTIFY_LEVEL is read
         // by the first log call of a static initialiser), so the environment has to be in place before it
         setEnvironmentVariables()
@@ -390,7 +392,8 @@ class EngineActivity : SDLActivity() {
                         }
 
                         AnimatedVisibility(
-                            visible = isCursorVisible == 1 && (UIStateManager.tempCodeGroup == "OpenMW" || UIStateManager.tempCodeGroup == "UQM") && !isUIHidden,
+                            visible = isCursorVisible == 1 && (UIStateManager.tempCodeGroup == "OpenMW" || UIStateManager.tempCodeGroup == "UQM" ||
+                                org.openmw.utils.Lithtech.isLithtech(UIStateManager.tempCodeGroup)) && !isUIHidden,
                             enter = fadeIn() + expandIn(),
                             exit = fadeOut() + shrinkOut()
                         ) {
@@ -422,7 +425,9 @@ class EngineActivity : SDLActivity() {
 
                         AnimatedVisibility(
                             visible = (enableRightThumb && UIStateManager.tempCodeGroup == "OpenMW") ||
-                                (UIStateManager.tempCodeGroup == "UQM" && isCursorVisible == 1 && !isUIHidden),
+                                (UIStateManager.tempCodeGroup == "UQM" && isCursorVisible == 1 && !isUIHidden) ||
+                                // NOLF1/NOLF2: the stick is the mouse (aiming and the menus' cursor)
+                                (org.openmw.utils.Lithtech.isLithtech(UIStateManager.tempCodeGroup) && !isUIHidden),
                             enter = fadeIn() + expandIn(),
                             exit = fadeOut() + shrinkOut()
                         ) {
@@ -715,6 +720,9 @@ class EngineActivity : SDLActivity() {
             val uqmDir = OpenMWPaths.USER_FILE_STORAGE + "/uqm"
             // The core content is in app storage (uqmContentRoot); the add-on packs are downloaded to the shared folder
             return arrayOf("--logfile=$uqmDir/uqm.log", "--addondir=$uqmDir/content/addons")
+        }
+        if (org.openmw.utils.Lithtech.isLithtech(UIStateManager.tempCodeGroup)) {
+            return org.openmw.utils.Lithtech.arguments(UIStateManager.tempCodeGroup)
         }
         return try {
             // Chosen in the Launch options dialog; the values stay whole, a path may have spaces
