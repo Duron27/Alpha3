@@ -27,11 +27,17 @@ buildingJob:
 # Run CI when a new tag is created
   interruptible: true
   stage: building
+  # What the APK's file name ends with: the tag
+  variables:
+    APK_VERSION: $CI_COMMIT_TAG
+    # The whole history: the app's versionCode is the number of commits (androidApp/build.gradle.kts), and a shallow clone's
+    # is lower than the installed app's, which Android refuses as a downgrade
+    GIT_DEPTH: "0"
   
   image: fedora:44
 
   before_script:
-  - echo $CI_COMMIT_TAG
+  - echo $APK_VERSION
   - dnf upgrade -y
   - dnf install -y @development-tools
   - dnf install -y wget glibc-devel.i686 glibc-devel gcc gcc-c++ libstdc++-devel unzip zip bzip2 cmake make which pkgconf pkg-config 
@@ -76,7 +82,7 @@ buildingJob:
     #   androidApp/native-symbols/.build-id/ab/cdef....debug      full debug info (source lines), for llvm-addr2line / lldb
     # tee shows the output in the job log and writes gradle.log; pipefail keeps gradle's exit code instead of tee's
     - set -o pipefail; ./gradlew assembleRelease -Dorg.gradle.java.home=/usr/lib/jvm/temurin-21-jdk/ 2>&1 | tee ./gradle.log
-    - cp androidApp/build/outputs/apk/release/*.apk openmw-android-alpha3-$CI_COMMIT_TAG.apk
+    - cp androidApp/build/outputs/apk/release/*.apk openmw-android-alpha3-$APK_VERSION.apk
     # Keep the symbols next to the apk: without them a crash report from this release cannot be read down to source lines.
     - test "$(find androidApp/native-symbols/.build-id -name '*.debug' | wc -l)" -gt 0 || { echo "No debug symbols were produced"; exit 1; }
     - test "$(ls androidApp/src/main/assets/symbols/*.syms | wc -l)" -gt 0 || { echo "No symbol tables were produced"; exit 1; }
@@ -88,7 +94,7 @@ buildingJob:
         curl --fail --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$table" \
           "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/native-symbols/$id/$id.syms"
       done
-    - (cd androidApp && zip -qr ../openmw-android-alpha3-$CI_COMMIT_TAG-symbols.zip native-symbols src/main/assets/symbols)
+    - (cd androidApp && zip -qr ../openmw-android-alpha3-$APK_VERSION-symbols.zip native-symbols src/main/assets/symbols)
 
   # So we can access the artifacts in the next job:
   after_script:
@@ -100,11 +106,23 @@ buildingJob:
     paths:
       - ./buildscript.log
       - ./gradle.log
-      - openmw-android-alpha3-$CI_COMMIT_TAG.apk
-      - openmw-android-alpha3-$CI_COMMIT_TAG-symbols.zip
+      - openmw-android-alpha3-$APK_VERSION.apk
+      - openmw-android-alpha3-$APK_VERSION-symbols.zip
     expire_in: never
     reports:
       dotenv: job.env
+
+
+# The latest APK: the same build on every push to main (multiplayer included), as an artifact of the job, without a release.
+# Always the newest one: https://gitlab.com/duron27/alpha3/-/jobs/artifacts/main/browse?job=latestApk
+latestApk:
+  extends: buildingJob
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  variables:
+    APK_VERSION: main-$CI_COMMIT_SHORT_SHA
+  artifacts:
+    expire_in: 30 days
 
 
 # The multiplayer server for Linux (x86_64), on its own: cpp/openmw-upstream/support/multiplayer/tree/apps/mpserver/standalone
@@ -143,6 +161,8 @@ serverLinuxJob:
       dotenv: server.env
 
 
+# DISABLED: no Mac runner is set up on GitLab yet. The dot in front of the name hides the job from pipelines; to turn it on,
+# rename .iosTestFlight to iosTestFlight.
 # iOS: build for devices and upload to TestFlight. Needs a Mac with Xcode registered as a GitLab runner (shell executor) with
 # the tag in IOS_RUNNER_TAG, and the App Store Connect API key (Users and Access > Integrations, role Admin or App Manager):
 #   AuthKey_<id>.p8             in Settings > CI/CD > Secure files, as downloaded from App Store Connect (or instead, the
@@ -151,7 +171,7 @@ serverLinuxJob:
 # Signing is automatic through that key (iosApp/ci/testflight.sh), so no certificate or profile has to be on the runner.
 # The version is the tag without a leading "v" (3.0 -> 3.0), the build number the pipeline's IID. Runs on tags, and by hand
 # (Run pipeline, or the play button) from any branch.
-iosTestFlight:
+.iosTestFlight:
   rules:
     - if: $CI_COMMIT_TAG
       when: always

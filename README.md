@@ -295,7 +295,7 @@ compute shaders (clustered lighting and compute ripples are off). `-DALPHA3_IOS_
 
 TestFlight: `iosApp/ci/testflight.sh` builds the device libraries, archives and uploads to App Store Connect, signed
 automatically through an App Store Connect API key (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` or `ASC_KEY_P8_BASE64`).
-The GitLab job `iosTestFlight` runs it on tags (and by hand) on a Mac runner tagged `$IOS_RUNNER_TAG` (default `macos`).
+The GitLab job `iosTestFlight` (disabled for now: it is named `.iosTestFlight` until a Mac runner is set up) runs it on tags (and by hand) on a Mac runner tagged `$IOS_RUNNER_TAG` (default `macos`).
 
 ## Licensing
 
