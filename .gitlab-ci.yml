@@ -36,11 +36,22 @@ buildingJob:
     # The whole history: the app's versionCode is the number of commits (androidApp/build.gradle.kts), and a shallow clone's
     # is lower than the installed app's, which Android refuses as a downgrade
     GIT_DEPTH: "0"
+    # vcpkg keeps each library it built here (about 400 MB for all of them), see cache below
+    VCPKG_DEFAULT_BINARY_CACHE: $CI_PROJECT_DIR/.vcpkg-cache
+  # Between jobs on the same runner, also after a failed one: only libraries whose port, compiler or options changed are built
+  # again (vcpkg names them by a hash of all that)
+  cache:
+    key: vcpkg-android
+    paths:
+      - .vcpkg-cache/
+    when: always
   
   image: fedora:44
 
   before_script:
   - echo $APK_VERSION
+  # vcpkg wants the folder to exist; libraries older than two months are mostly old versions
+  - mkdir -p .vcpkg-cache && find .vcpkg-cache -type f -mtime +60 -delete
   - dnf upgrade -y
   - dnf install -y @development-tools
   - dnf install -y wget glibc-devel.i686 glibc-devel gcc gcc-c++ libstdc++-devel unzip zip bzip2 cmake make which pkgconf pkg-config 
