@@ -1,5 +1,6 @@
 package org.alpha3.launcher.ui.view
 
+import org.alpha3.launcher.LauncherState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -80,12 +81,11 @@ import org.alpha3.launcher.resources.free_space
 import org.alpha3.launcher.resources.memory
 import org.alpha3.launcher.resources.navmesh_complete
 import org.alpha3.launcher.resources.navmesh_details
-import org.alpha3.launcher.ui.controls.UIStateManager
-import org.alpha3.launcher.ui.controls.UIStateManager.cpuUsageFlow
-import org.alpha3.launcher.ui.controls.UIStateManager.customColor
-import org.alpha3.launcher.ui.controls.UIStateManager.logMessagesFlow
-import org.alpha3.launcher.ui.controls.UIStateManager.memoryInfoFlow
-import org.alpha3.launcher.ui.controls.UIStateManager.userUI
+import org.alpha3.launcher.LauncherState.cpuUsageFlow
+import org.alpha3.launcher.LauncherState.customColor
+import org.alpha3.launcher.LauncherState.logMessagesFlow
+import org.alpha3.launcher.LauncherState.memoryInfoFlow
+import org.alpha3.launcher.LauncherState.userUI
 import org.alpha3.launcher.ui.overlay.MemoryInfo
 import org.alpha3.launcher.utils.GameFilesPreferences
 import org.alpha3.launcher.utils.MToast
@@ -169,7 +169,7 @@ fun LogsBox(logs: StateFlow<List<LogEntry>>, fontSize: Float, boxWidth: Float, b
 @DelicateCoroutinesApi
 fun startLoggingUpdates() {
     GlobalScope.launch {
-        while (UIStateManager.isLoggingEnabled || UIStateManager.showLogCat) {
+        while (LauncherState.isLoggingEnabled || LauncherState.showLogCat) {
             val logMessages = getMessages().joinToString("\n")
             logMessagesFlow.value = logMessages
             delay(2000.milliseconds)
@@ -186,11 +186,11 @@ fun startResourceInfoUpdates() {
     if (resourceUpdateJob?.isActive == true) return
 
     resourceUpdateJob = GlobalScope.launch(Dispatchers.IO) {
-        while (UIStateManager.isMemoryInfoEnabled || UIStateManager.isPerformanceHudEnabled) {
+        while (LauncherState.isMemoryInfoEnabled || LauncherState.isPerformanceHudEnabled) {
             // Existing memory & CPU
             val memoryInfo = getMemoryInfo()
             val cpuUsage = getCpuProcessUsage()
-            UIStateManager.cpuBusiestThread = SystemInfo.services.cpuBusiestThread()
+            LauncherState.cpuBusiestThread = SystemInfo.services.cpuBusiestThread()
 
             // GPU readings (Qualcomm/Adreno specific – may be null/empty on non-KGSL devices)
             var gpuModel = "Unknown"
@@ -214,23 +214,23 @@ fun startResourceInfoUpdates() {
 
                 // Clock
                 gpuClock = readGpuClockMhz()?.let { "$it MHz" } ?: "--MHz"
-                UIStateManager.gpuClockMhz = gpuClock.removeSuffix(" MHz").trim().toIntOrNull() ?: 0
-                UIStateManager.gpuModelName = gpuModel
+                LauncherState.gpuClockMhz = gpuClock.removeSuffix(" MHz").trim().toIntOrNull() ?: 0
+                LauncherState.gpuModelName = gpuModel
                 SystemInfo.services.ioRates().let {
-                    UIStateManager.ioReadMiBs = it.first
-                    UIStateManager.ioWriteMiBs = it.second
+                    LauncherState.ioReadMiBs = it.first
+                    LauncherState.ioWriteMiBs = it.second
                 }
 
             } catch (_: Exception) {}
 
             // Update Histories
-            UIStateManager.totalMemoryMB = memoryInfo.totalBytes / (1024 * 1024)
-            updateHistory(UIStateManager.cpuHistory, cpuUsage)
+            LauncherState.totalMemoryMB = memoryInfo.totalBytes / (1024 * 1024)
+            updateHistory(LauncherState.cpuHistory, cpuUsage)
             // no entry where the device does not expose the GPU's load: the overlay shows "--", not 0%
-            gpuUtilization.removeSuffix("%").trim().toIntOrNull()?.let { updateHistory(UIStateManager.gpuHistory, it) }
-            updateHistory(UIStateManager.memoryHistory, (memoryInfo.totalBytes - memoryInfo.availableBytes) / (1024 * 1024))
-            updateHistory(UIStateManager.cpuTempHistory, cpuTemp.removeSuffix("°C").trim().toIntOrNull() ?: 0)
-            updateHistory(UIStateManager.gpuTempHistory, gpuTemp.removeSuffix("°C").trim().toIntOrNull() ?: 0)
+            gpuUtilization.removeSuffix("%").trim().toIntOrNull()?.let { updateHistory(LauncherState.gpuHistory, it) }
+            updateHistory(LauncherState.memoryHistory, (memoryInfo.totalBytes - memoryInfo.availableBytes) / (1024 * 1024))
+            updateHistory(LauncherState.cpuTempHistory, cpuTemp.removeSuffix("°C").trim().toIntOrNull() ?: 0)
+            updateHistory(LauncherState.gpuTempHistory, gpuTemp.removeSuffix("°C").trim().toIntOrNull() ?: 0)
 
             // Build the display string
             memoryInfoFlow.value = getDetailedSystemInfo(memoryInfo, cpuUsage, gpuModel, gpuUtilization, gpuTemp, gpuClock)
@@ -328,9 +328,9 @@ fun getFolderSize(folder: File): Long {
     return totalSize
 }
 
-fun getMessages(): List<String> = SystemInfo.services.logcatMessages(UIStateManager.logcatLevel)
+fun getMessages(): List<String> = SystemInfo.services.logcatMessages(LauncherState.logcatLevel)
 
-fun enableLogcat() = SystemInfo.services.enableLogcat(UIStateManager.logcatLevel)
+fun enableLogcat() = SystemInfo.services.enableLogcat(LauncherState.logcatLevel)
 
     fun updateResolutionInConfig(width: Int, height: Int) {
     // Ensure the larger value is assigned to width
@@ -537,7 +537,7 @@ fun ProgressWithNavmesh(onComplete: () -> Unit) {
                 // the launcher is back once the result has been seen for a moment
                 delay(1500.milliseconds)
                 NavMeshStatus.progress.value = null
-                UIStateManager.useNavmesh = false
+                LauncherState.useNavmesh = false
             }
 
         }

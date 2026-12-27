@@ -77,10 +77,10 @@ import org.alpha3.launcher.mods.downloader.NexusInfo.downloadProgressMap
 import org.alpha3.launcher.mods.downloader.StatusInfo.activeMods
 import org.alpha3.launcher.mods.downloader.ZipUtils.nativeGetArchiveFileList
 import org.alpha3.launcher.utils.currentTimeMillis
-import org.alpha3.launcher.ui.controls.UIStateManager.customColor
+import org.alpha3.launcher.LauncherState.customColor
 import org.alpha3.launcher.utils.GameFilesPreferences
 import org.alpha3.launcher.io.File
-import org.alpha3.launcher.ui.controls.UIStateManager.gold
+import org.alpha3.launcher.LauncherState.gold
 
 @Composable
 fun ModListScreen() {

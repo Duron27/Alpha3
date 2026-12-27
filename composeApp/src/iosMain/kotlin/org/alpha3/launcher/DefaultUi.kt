@@ -2,8 +2,8 @@
 
 package org.alpha3.launcher
 
+import org.alpha3.launcher.LauncherState
 import org.alpha3.launcher.io.File
-import org.alpha3.launcher.ui.controls.UIStateManager
 import platform.Foundation.NSBundle
 import platform.Foundation.NSFileManager
 
@@ -13,7 +13,7 @@ import platform.Foundation.NSFileManager
  * mirrors from composeApp/UI (see syncIosUiAssets in composeApp/build.gradle.kts).
  */
 fun installDefaultUi() {
-    val dir = UIStateManager.userUI
+    val dir = LauncherState.userUI
     File(dir).mkdirs()
     val config = File("$dir/button_configs.json")
     if (!config.exists()) {
@@ -26,16 +26,4 @@ fun installDefaultUi() {
             if (!fm.fileExistsAtPath(target)) fm.copyItemAtPath("$bundled/$name", target, null)
         }
     }
-    // The shipped layout points its icons at Android's storage; aim them at this device's UI folder.
-    // Also repairs layouts installed by an earlier run.
-    if (!config.exists()) return
-    val text = config.readText()
-    var fixed = text.replace(AndroidUiPrefix, "file://$dir/")
-    // Icons are saved as absolute paths, and iOS moves the app to a new data container (a new UUID in the path) on a
-    // reinstall or update: point them at the current one, or every custom icon goes blank.
-    AppContainer.find("$dir/")?.value?.let { current -> fixed = AppContainer.replace(fixed, current) }
-    if (fixed != text) config.writeText(fixed)
 }
-
-private const val AndroidUiPrefix = "file:///storage/emulated/0/Alpha3/OpenMW/ui/"
-private val AppContainer = Regex("/Data/Application/[0-9A-Fa-f-]{36}(?=/)")

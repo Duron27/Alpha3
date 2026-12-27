@@ -35,7 +35,7 @@ import org.alpha3.launcher.resources.charging
 import org.alpha3.launcher.ui.overlay.MemoryInfo
 import org.alpha3.launcher.ui.view.humanReadableByteCountBin
 import org.alpha3.launcher.utils.SystemServices
-import org.alpha3.launcher.utils.MagnifierCursor
+import org.alpha3.gamecontrols.MagnifierCursor
 import org.alpha3.launcher.utils.stringRes
 import org.libsdl.app.SDLActivity
 import java.io.BufferedReader

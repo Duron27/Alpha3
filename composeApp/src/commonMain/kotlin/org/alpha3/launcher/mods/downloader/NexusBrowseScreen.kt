@@ -78,8 +78,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.alpha3.launcher.io.File
 import org.alpha3.launcher.paths.Profiles
-import org.alpha3.launcher.ui.controls.UIStateManager.customColor
-import org.alpha3.launcher.ui.controls.UIStateManager.gold
+import org.alpha3.launcher.LauncherState.customColor
+import org.alpha3.launcher.LauncherState.gold
 
 private val dim = White.copy(alpha = 0.6f)
 

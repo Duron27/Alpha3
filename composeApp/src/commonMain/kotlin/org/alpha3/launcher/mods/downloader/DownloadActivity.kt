@@ -29,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.alpha3.launcher.ui.controls.UIStateManager.gold
+import org.alpha3.launcher.LauncherState.gold
 import org.alpha3.launcher.utils.formatDecimals
 import org.alpha3.launcher.mods.downloader.ModListManager.allowExtract
 

@@ -1,6 +1,7 @@
 package org.libsdl.app;
 
 
+import org.alpha3.launcher.LauncherState;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.hardware.Sensor;
@@ -21,7 +22,7 @@ import android.view.View;
 import android.view.WindowManager;
 
 import org.openmw.EngineActivity;
-import org.alpha3.launcher.ui.controls.UIStateManager;
+import org.alpha3.gamecontrols.controls.UIStateManager;
 
 /**
     SDLSurface. This is what we draw on, so we need to know when it's created
@@ -128,8 +129,8 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
             appliedWidth = width;
             appliedHeight = height;
             getHolder().setFixedSize(width, height);
-            org.alpha3.launcher.engine.Engine.INSTANCE.setResolutionX(width);
-            org.alpha3.launcher.engine.Engine.INSTANCE.setResolutionY(height);
+            org.alpha3.gamecontrols.engine.Engine.INSTANCE.setResolutionX(width);
+            org.alpha3.gamecontrols.engine.Engine.INSTANCE.setResolutionY(height);
         }
     }
 
@@ -157,7 +158,7 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
         SDLActivity.onNativeSurfaceCreated();
 
         // Conditionally call omwSurfaceDestroyed() if Game is "OpenMW"
-        if (UIStateManager.INSTANCE.getTempCodeGroup().equals("OpenMW")) {
+        if (LauncherState.INSTANCE.getTempCodeGroup().equals("OpenMW")) {
             SDLActivity.omwSurfaceRecreated();
         }
     }
@@ -175,7 +176,7 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
         SDLActivity.onNativeSurfaceDestroyed();
 
         // Conditionally call omwSurfaceDestroyed() if Game is "OpenMW"
-        if (UIStateManager.INSTANCE.getTempCodeGroup().equals("OpenMW")) {
+        if (LauncherState.INSTANCE.getTempCodeGroup().equals("OpenMW")) {
             SDLActivity.omwSurfaceDestroyed();
         }
     }
@@ -209,8 +210,8 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
         }
 
         // Touch and mouse coordinates are in surface pixels
-        org.alpha3.launcher.engine.Engine.INSTANCE.setResolutionX(width);
-        org.alpha3.launcher.engine.Engine.INSTANCE.setResolutionY(height);
+        org.alpha3.gamecontrols.engine.Engine.INSTANCE.setResolutionX(width);
+        org.alpha3.gamecontrols.engine.Engine.INSTANCE.setResolutionY(height);
 
         Log.v("SDL", "Window size: " + width + "x" + height);
         Log.v("SDL", "Device size: " + nDeviceWidth + "x" + nDeviceHeight);

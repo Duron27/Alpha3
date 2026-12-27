@@ -1,5 +1,6 @@
 package org.alpha3.launcher.ui.overlay
 
+import org.alpha3.launcher.engine.OpenMWEngine
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -57,7 +58,6 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.alpha3.launcher.engine.Engine
 import kotlin.math.roundToInt
 
 // The overlay's ReShade panel (support/src/vulkan/reshade.cpp): which techniques run and in what order, their
@@ -155,7 +155,7 @@ private fun parseEffects(text: String): EffectsReport {
     )
 }
 
-private fun command(vararg words: String) = Engine.effectsCommand(words.joinToString("\t"))
+private fun command(vararg words: String) = OpenMWEngine.effectsCommand(words.joinToString("\t"))
 
 private val accent = Color(0xFF8FC7FF)
 private val dim = Color(0xFFB0B8C0)
@@ -171,7 +171,7 @@ fun EffectsPanel() {
 
     LaunchedEffect(refresh) {
         while (true) {
-            val text = withContext(Dispatchers.Default) { Engine.effectsReport() }
+            val text = withContext(Dispatchers.Default) { OpenMWEngine.effectsReport() }
             report = text?.let { runCatching { parseEffects(it) }.getOrNull() }
             delay(if (report?.files?.any { it.status == "compiling" } == true) 300 else 1000)
         }

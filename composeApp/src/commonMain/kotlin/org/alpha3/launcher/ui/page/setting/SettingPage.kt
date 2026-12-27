@@ -2,6 +2,8 @@
 
 package org.alpha3.launcher.ui.page.setting
 
+import org.alpha3.launcher.engine.OpenMWEngine
+import org.alpha3.launcher.LauncherState
 import org.alpha3.launcher.utils.Platform
 import org.alpha3.launcher.resources.allow_btn_group_feat
 import org.alpha3.launcher.resources.allow_button_groups
@@ -73,7 +75,7 @@ import org.alpha3.launcher.resources.vibration_disabled
 import org.alpha3.launcher.resources.vibration_enabled
 import org.alpha3.launcher.resources.warning
 import org.alpha3.launcher.resources.Res
-import org.alpha3.launcher.engine.Engine
+import org.alpha3.gamecontrols.engine.Engine
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.animation.AnimatedVisibility
@@ -149,16 +151,15 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.launch
 import org.alpha3.launcher.paths.OpenMWPaths
-import org.alpha3.launcher.ui.controls.UIStateManager
-import org.alpha3.launcher.ui.controls.UIStateManager.configureControls
-import org.alpha3.launcher.ui.controls.UIStateManager.customColor
-import org.alpha3.launcher.ui.controls.UIStateManager.openmwEngine
-import org.alpha3.launcher.ui.controls.UIStateManager.openmwEngines
-import org.alpha3.launcher.ui.controls.UIStateManager.gameList
-import org.alpha3.launcher.ui.controls.UIStateManager.launchedActivity
-import org.alpha3.launcher.ui.controls.UIStateManager.tempCodeGroup
-import org.alpha3.launcher.ui.controls.stringToShape
-import org.alpha3.launcher.ui.overlay.AnimationSettings
+import org.alpha3.gamecontrols.controls.UIStateManager.configureControls
+import org.alpha3.launcher.LauncherState.customColor
+import org.alpha3.launcher.LauncherState.openmwEngine
+import org.alpha3.launcher.LauncherState.openmwEngines
+import org.alpha3.launcher.LauncherState.gameList
+import org.alpha3.gamecontrols.controls.UIStateManager.launchedActivity
+import org.alpha3.launcher.LauncherState.tempCodeGroup
+import org.alpha3.gamecontrols.controls.stringToShape
+import org.alpha3.gamecontrols.overlay.AnimationSettings
 import org.alpha3.launcher.ui.page.mod.LandscapeSettings
 import org.alpha3.launcher.ui.view.BouncingBackground
 import org.alpha3.launcher.ui.view.CircularBackground
@@ -193,7 +194,7 @@ fun SettingPage(navigateToHome: () -> Unit) {
     val layoutType = getLayoutType()
 
     LaunchedEffect(Unit) {
-        UIStateManager.expandedSections.clear()
+        LauncherState.expandedSections.clear()
     }
 
     Scaffold(
@@ -273,15 +274,15 @@ fun SettingSectionCard(
     initialExpanded: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val isExpanded = UIStateManager.expandedSections.contains(title)
+    val isExpanded = LauncherState.expandedSections.contains(title)
 
     LaunchedEffect(title) {
-        if (initialExpanded && !UIStateManager.expandedSections.contains(title)) {
-            UIStateManager.expandedSections.add(title)
+        if (initialExpanded && !LauncherState.expandedSections.contains(title)) {
+            LauncherState.expandedSections.add(title)
         }
     }
 
-    val anyExpanded = UIStateManager.expandedSections.isNotEmpty()
+    val anyExpanded = LauncherState.expandedSections.isNotEmpty()
     val targetAlpha = if (isExpanded || !anyExpanded) 1f else 0.5f
 
     ElevatedCard(
@@ -301,8 +302,8 @@ fun SettingSectionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
-                        if (isExpanded) UIStateManager.expandedSections.remove(title)
-                        else UIStateManager.expandedSections.add(title)
+                        if (isExpanded) LauncherState.expandedSections.remove(title)
+                        else LauncherState.expandedSections.add(title)
                     }
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -622,8 +623,8 @@ fun ControlsSettingsSection() {
         }
 
         SettingRow(title = "Ignore controllers in the launcher", subtitle = "Keep the launcher's options available when a controller is connected. The controller still works in game") {
-            Switch(checked = UIStateManager.ignoreController, onCheckedChange = {
-                UIStateManager.ignoreController = it
+            Switch(checked = LauncherState.ignoreController, onCheckedChange = {
+                LauncherState.ignoreController = it
                 scope.launch { GameFilesPreferences.setPreference(GameFilesPreferences.IGNORE_CONTROLLER_KEY, it) }
             })
         }
@@ -695,20 +696,20 @@ fun SystemSettingsSection() {
     ) {
         if (launchedActivity) {
             SettingRow(title = stringResource(Res.string.display_memory_info), subtitle = stringResource(Res.string.create_a_window_showing_memory_info)) {
-                Switch(checked = UIStateManager.isMemoryInfoEnabled, onCheckedChange = { UIStateManager.isMemoryInfoEnabled = it })
+                Switch(checked = LauncherState.isMemoryInfoEnabled, onCheckedChange = { LauncherState.isMemoryInfoEnabled = it })
             }
             SettingRow(title = stringResource(Res.string.display_battery_info), subtitle = stringResource(Res.string.create_a_window_showing_battery_info)) {
-                Switch(checked = UIStateManager.isBatteryStatusEnabled, onCheckedChange = { UIStateManager.isBatteryStatusEnabled = it })
+                Switch(checked = LauncherState.isBatteryStatusEnabled, onCheckedChange = { LauncherState.isBatteryStatusEnabled = it })
             }
             SettingRow(
                 title = Platform.features.systemLogName ?: stringResource(Res.string.logcat),
                 subtitle = Platform.features.systemLogName?.let { "Create a window showing the ${it.lowercase()}." }
                     ?: stringResource(Res.string.create_a_window_showing_logcat_info)
             ) {
-                Switch(checked = UIStateManager.isLoggingEnabled, onCheckedChange = { UIStateManager.isLoggingEnabled = it })
+                Switch(checked = LauncherState.isLoggingEnabled, onCheckedChange = { LauncherState.isLoggingEnabled = it })
             }
             SettingRow(title = stringResource(Res.string.custom_log_output), subtitle = stringResource(Res.string.create_a_window_showing_custom_log_output)) {
-                Switch(checked = UIStateManager.isAppLoggingEnabled, onCheckedChange = { UIStateManager.isAppLoggingEnabled = it })
+                Switch(checked = LauncherState.isAppLoggingEnabled, onCheckedChange = { LauncherState.isAppLoggingEnabled = it })
             }
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = White.copy(alpha = 0.1f))
         }
@@ -776,7 +777,7 @@ fun DevInsert() {
         // Saves Android's logcat when the game starts; iOS has no such buffer to save
         if (Platform.features.systemLogName == null) {
             SettingRow(title = stringResource(Res.string.enable_logcat), subtitle = stringResource(Res.string.enable_launcher_logcat)) {
-                Switch(checked = UIStateManager.isLogcatEnabled, onCheckedChange = { UIStateManager.isLogcatEnabled = it })
+                Switch(checked = LauncherState.isLogcatEnabled, onCheckedChange = { LauncherState.isLogcatEnabled = it })
             }
         }
         LogcatLevelSelector()
@@ -974,7 +975,7 @@ fun InGameSettings() {
                 ?: "About 2 minutes: the frame measured with each part of the scene taken away in turn, saved to Alpha3/benchmarks/"
         ) {
             TextButton(onClick = {
-                benchmarkNote = if (Engine.startBenchmark())
+                benchmarkNote = if (OpenMWEngine.startBenchmark())
                     "Close this window: it starts in 5 s. Stand still and do not touch the screen"
                 else
                     "Not available here"
@@ -983,23 +984,23 @@ fun InGameSettings() {
             }
         }
         SettingRow(title = "Performance HUD") {
-            Switch(checked = UIStateManager.isPerformanceHudEnabled, onCheckedChange = { UIStateManager.isPerformanceHudEnabled = it })
+            Switch(checked = LauncherState.isPerformanceHudEnabled, onCheckedChange = { LauncherState.isPerformanceHudEnabled = it })
         }
         SettingRow(title = stringResource(Res.string.display_memory_info)) {
-            Switch(checked = UIStateManager.isMemoryInfoEnabled, onCheckedChange = { UIStateManager.isMemoryInfoEnabled = it })
+            Switch(checked = LauncherState.isMemoryInfoEnabled, onCheckedChange = { LauncherState.isMemoryInfoEnabled = it })
         }
         SettingRow(title = stringResource(Res.string.display_battery_info)) {
-            Switch(checked = UIStateManager.isBatteryStatusEnabled, onCheckedChange = { UIStateManager.isBatteryStatusEnabled = it })
+            Switch(checked = LauncherState.isBatteryStatusEnabled, onCheckedChange = { LauncherState.isBatteryStatusEnabled = it })
         }
         SettingRow(title = Platform.features.systemLogName ?: stringResource(Res.string.logcat)) {
-            Switch(checked = UIStateManager.isLoggingEnabled, onCheckedChange = { UIStateManager.isLoggingEnabled = it })
+            Switch(checked = LauncherState.isLoggingEnabled, onCheckedChange = { LauncherState.isLoggingEnabled = it })
         }
         SettingRow(title = stringResource(Res.string.custom_log_output)) {
-            Switch(checked = UIStateManager.isAppLoggingEnabled, onCheckedChange = { UIStateManager.isAppLoggingEnabled = it })
+            Switch(checked = LauncherState.isAppLoggingEnabled, onCheckedChange = { LauncherState.isAppLoggingEnabled = it })
         }
-        if (UIStateManager.tempCodeGroup == "UQM") {
+        if (LauncherState.tempCodeGroup == "UQM") {
             SettingRow(title = "UQM game info") {
-                Switch(checked = UIStateManager.isUqmInfoEnabled, onCheckedChange = { UIStateManager.isUqmInfoEnabled = it })
+                Switch(checked = LauncherState.isUqmInfoEnabled, onCheckedChange = { LauncherState.isUqmInfoEnabled = it })
             }
         }
         HorizontalDivider(color = White.copy(alpha = 0.1f))
@@ -1019,8 +1020,8 @@ fun InGameSettings() {
             Switch(checked = isVibrationOn, onCheckedChange = { scope.launch { GameFilesPreferences.setPreference(GameFilesPreferences.VIBRATION_STATE_KEY, it.toString()) } })
         }
         SettingRow(title = "Ignore controllers in the launcher", subtitle = "Keep the launcher's options available when a controller is connected. The controller still works in game") {
-            Switch(checked = UIStateManager.ignoreController, onCheckedChange = {
-                UIStateManager.ignoreController = it
+            Switch(checked = LauncherState.ignoreController, onCheckedChange = {
+                LauncherState.ignoreController = it
                 scope.launch { GameFilesPreferences.setPreference(GameFilesPreferences.IGNORE_CONTROLLER_KEY, it) }
             })
         }
@@ -1045,7 +1046,7 @@ fun LogcatLevelSelector() {
         "E" to "Error"
     )
     var expanded by remember { mutableStateOf(false) }
-    val currentLevel = UIStateManager.logcatLevel
+    val currentLevel = LauncherState.logcatLevel
 
     SettingRow(
         title = "${Platform.features.systemLogName ?: "Logcat"} Filter Level",
@@ -1067,7 +1068,7 @@ fun LogcatLevelSelector() {
                     DropdownMenuItem(
                         text = { Text(label, color = White) },
                         onClick = {
-                            UIStateManager.logcatLevel = code
+                            LauncherState.logcatLevel = code
                             expanded = false
                         }
                     )
@@ -1278,7 +1279,7 @@ fun CodeGroupOptionSelector() {
                 }
             }
         }
-        if (codeGroupOption == "OpenMW" && UIStateManager.forkEngineAvailable) {
+        if (codeGroupOption == "OpenMW" && LauncherState.forkEngineAvailable) {
             var engineExpanded by remember { mutableStateOf(false) }
             val engine by GameFilesPreferences.getPreference(GameFilesPreferences.OPENMW_ENGINE_KEY, "upstream").collectAsState(initial = "upstream")
             Row(

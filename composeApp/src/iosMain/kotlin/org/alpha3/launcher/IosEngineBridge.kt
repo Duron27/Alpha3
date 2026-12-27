@@ -26,10 +26,11 @@ import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.value
-import org.alpha3.launcher.engine.EngineBridge
-import org.alpha3.launcher.engine.MouseActions
+import org.alpha3.gamecontrols.engine.EngineBridge
+import org.alpha3.launcher.engine.OpenMWCalls
+import org.alpha3.gamecontrols.engine.MouseActions
 import org.alpha3.launcher.globals.PlayBridge
-import org.alpha3.launcher.ui.controls.UIStateManager
+import org.alpha3.gamecontrols.controls.UIStateManager
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSRunLoop
 import platform.Foundation.NSRunLoopCommonModes
@@ -53,7 +54,7 @@ import kotlin.time.TimeSource
  * Symbols are resolved lazily and cached, because dlsym walks every loaded image under dyld's locks and
  * the engine calls [isMouseShown] every frame. Until the engine library is loaded every call is a no-op.
  */
-class IosEngineBridge : EngineBridge {
+class IosEngineBridge : EngineBridge, OpenMWCalls {
     private val self = dlopen(null, RTLD_NOW)
 
     private val sendKeySym = Symbol<CFunction<(Int, Int) -> Unit>>("SDL_SendVirtualKeyboardKey")

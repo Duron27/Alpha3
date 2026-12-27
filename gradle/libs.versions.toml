@@ -1,4 +1,5 @@
 [versions]
+gamecontrols = "0.1.0"
 # composeApp (KMP launcher)
 composeMultiplatform = "1.12.1"
 composeIcons = "1.7.3"
@@ -60,6 +61,8 @@ xZipJbindingXandroid = "Release-16.02-2.03"
 ui = "1.12.0"
 
 [libraries]
+# on-screen controls and overlay, from JitPack
+gamecontrols = { module = "com.github.Duron27.gamecontrols:gamecontrols", version.ref = "gamecontrols" }
 # composeApp (KMP launcher)
 coil3-gif = { group = "io.coil-kt.coil3", name = "coil-gif", version.ref = "coil3" }
 coil3-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil3" }

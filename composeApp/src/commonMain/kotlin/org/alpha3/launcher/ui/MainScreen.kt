@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.InternalCoroutinesApi
-import org.alpha3.launcher.ui.controls.UIStateManager.transparentBlack
+import org.alpha3.launcher.LauncherState.transparentBlack
 import org.alpha3.launcher.ui.navigation.MainPageDestination
 import org.alpha3.launcher.ui.navigation.MainPageNav
 import org.alpha3.launcher.ui.view.MyFloatingActionButton
@@ -97,7 +97,7 @@ fun MainScreen() {
             navController = navController,
         )
     }
-    if (floatingPlay && !org.alpha3.launcher.ui.controls.UIStateManager.terminalShown) {
+    if (floatingPlay && !org.alpha3.launcher.LauncherState.terminalShown) {
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)

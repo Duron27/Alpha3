@@ -1,5 +1,6 @@
 package org.openmw
 
+import org.alpha3.launcher.LauncherState
 import org.alpha3.launcher.paths.OpenMWPaths
 import android.Manifest
 import android.content.Intent
@@ -35,7 +36,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.alpha3.launcher.mods.downloader.ModDatabase
-import org.alpha3.launcher.ui.controls.UIStateManager
 import org.alpha3.launcher.ui.navigation.RootNav
 import org.alpha3.launcher.ui.theme.OpenMWTheme
 import org.alpha3.launcher.ui.view.BackgroundAnimation
@@ -187,7 +187,7 @@ class MainActivity : ComponentActivity() {
                             MyAlertDialog(showDialog = showDialog)
                         }
 
-                        if (!UIStateManager.useNavmesh) {
+                        if (!LauncherState.useNavmesh) {
                             RootNav()
                             org.alpha3.launcher.benchmark.BenchmarkResultsHost()
                             MoeDialog()
@@ -205,18 +205,18 @@ class MainActivity : ComponentActivity() {
 fun startObservingCodeGroup(scope: CoroutineScope) {
     scope.launch {
         GameFilesPreferences.getPreference(GameFilesPreferences.CODE_GROUP_KEY, "OpenMW").collect { codeGroup ->
-            UIStateManager.tempCodeGroup = codeGroup
+            LauncherState.tempCodeGroup = codeGroup
         }
     }
     scope.launch {
         GameFilesPreferences.getPreference(GameFilesPreferences.OPENMW_ENGINE_KEY, "upstream").collect { engine ->
-            UIStateManager.forkEngineAvailable = BuildConfig.OPENMW_FORK
-            UIStateManager.openmwEngine = if (BuildConfig.OPENMW_FORK) engine else "upstream"
+            LauncherState.forkEngineAvailable = BuildConfig.OPENMW_FORK
+            LauncherState.openmwEngine = if (BuildConfig.OPENMW_FORK) engine else "upstream"
         }
     }
     scope.launch {
         GameFilesPreferences.getPreference(GameFilesPreferences.IGNORE_CONTROLLER_KEY, false).collect { ignore ->
-            UIStateManager.ignoreController = ignore
+            LauncherState.ignoreController = ignore
         }
     }
 }

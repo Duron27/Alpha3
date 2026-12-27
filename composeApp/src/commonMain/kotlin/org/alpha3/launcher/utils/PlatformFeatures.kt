@@ -1,5 +1,7 @@
 package org.alpha3.launcher.utils
 
+import org.alpha3.gamecontrols.util.Uri
+import org.alpha3.launcher.LauncherState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import coil3.PlatformContext as CoilPlatformContext
@@ -9,7 +11,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.alpha3.launcher.paths.OpenMWPaths
 import org.alpha3.launcher.tools.navmesh.KotlinNavMesh
-import org.alpha3.launcher.ui.controls.UIStateManager
 
 /** Android's Context on Android, a stand-in object elsewhere. */
 typealias PlatformContext = CoilPlatformContext
@@ -140,7 +141,7 @@ fun MToast(msg: String, isLong: Boolean = false) = Platform.features.toast(msg, 
 
 @Suppress("UnusedReceiverParameter")
 fun PlatformContext.startGame(isFinish: Boolean = true) {
-    if (UIStateManager.useNavmesh || UIStateManager.navmeshBusy) {
+    if (LauncherState.useNavmesh || LauncherState.navmeshBusy) {
         MToast("The navmesh is still being generated. Wait for it to finish before starting the game.", true)
         return
     }
@@ -160,15 +161,15 @@ suspend fun runNavMeshSelected(context: PlatformContext) {
         return
     }
     try {
-        UIStateManager.navmeshBusy = true
+        LauncherState.navmeshBusy = true
         withContext(Dispatchers.Default) {
             KotlinNavMesh.run(fs, platform, OpenMWPaths.USER_OPENMW_CFG, "${OpenMWPaths.USER_DATA}/navmesh.db", "${OpenMWPaths.ACTIVE_CONFIG}/navmeshtool.log")
         }
     } catch (e: Exception) {
         MToast("Kotlin navmesh failed: ${e.message ?: e}", true)
     } finally {
-        UIStateManager.useNavmesh = false
-        UIStateManager.navmeshBusy = false
+        LauncherState.useNavmesh = false
+        LauncherState.navmeshBusy = false
     }
 }
 

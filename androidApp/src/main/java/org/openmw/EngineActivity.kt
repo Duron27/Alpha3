@@ -2,6 +2,8 @@
 
 package org.openmw
 
+import org.alpha3.gamecontrols.overlay.GameControlsOverlay
+import org.alpha3.launcher.LauncherState
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -10,7 +12,6 @@ import android.os.Process
 import android.system.ErrnoException
 import android.system.Os
 import android.util.Log
-import android.view.Choreographer
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -19,17 +20,11 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandIn
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -37,9 +32,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,45 +53,19 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
-import org.alpha3.launcher.engine.Engine
+import org.alpha3.gamecontrols.engine.Engine
 import org.alpha3.launcher.launch.LaunchArguments
 import org.alpha3.launcher.launch.LaunchEnvironment
 import org.alpha3.launcher.launch.tokenizeArguments
 import org.alpha3.launcher.paths.OpenMWPaths
 import org.alpha3.launcher.paths.Profiles
-import org.alpha3.launcher.ui.controls.MouseIcon
-import org.alpha3.launcher.ui.controls.ResizableDraggableButton
-import org.alpha3.launcher.ui.controls.ResizableDraggableRightThumbstick
-import org.alpha3.launcher.ui.controls.ResizableDraggableThumbstick
-import org.alpha3.launcher.ui.controls.ScrollWheelIndicator
-import org.alpha3.launcher.ui.controls.TouchLookArea
-import org.alpha3.launcher.ui.controls.TouchMoveArea
-import org.alpha3.launcher.ui.controls.UIKeyboard
-import org.alpha3.launcher.ui.controls.UIStateManager
-import org.alpha3.launcher.ui.controls.UIStateManager.configureControls
-import org.alpha3.launcher.ui.controls.UIStateManager.containerGlobalHeight
-import org.alpha3.launcher.ui.controls.UIStateManager.containerGlobalWidth
-import org.alpha3.launcher.ui.controls.UIStateManager.editMode
-import org.alpha3.launcher.ui.controls.UIStateManager.enableQuickSlot
-import org.alpha3.launcher.ui.controls.UIStateManager.enableRightThumb
-import org.alpha3.launcher.ui.controls.UIStateManager.gridAlpha
-import org.alpha3.launcher.ui.controls.UIStateManager.gridVisible
-import org.alpha3.launcher.ui.controls.UIStateManager.isCursorVisible
-import org.alpha3.launcher.ui.controls.UIStateManager.isRadialMenuExpanded
-import org.alpha3.launcher.ui.controls.UIStateManager.launchedActivity
-import org.alpha3.launcher.ui.controls.VirtualKeyboard
-import org.alpha3.launcher.ui.controls.rememberLeftThumbEnabled
-import org.alpha3.launcher.ui.controls.touchAreaActive
-import org.alpha3.launcher.ui.overlay.ExpandableCircleButton
-import org.alpha3.launcher.ui.overlay.GridOverlay
-import org.alpha3.launcher.ui.overlay.HiddenMenu
-import org.alpha3.launcher.ui.overlay.OverlayUI
-import org.alpha3.launcher.ui.view.BackgroundAnimation
-import org.alpha3.launcher.ui.view.addCustomLog
+import org.alpha3.gamecontrols.controls.UIStateManager
+import org.alpha3.gamecontrols.controls.UIStateManager.configureControls
+import org.alpha3.gamecontrols.controls.UIStateManager.containerGlobalHeight
+import org.alpha3.gamecontrols.controls.UIStateManager.containerGlobalWidth
+import org.alpha3.gamecontrols.controls.UIStateManager.launchedActivity
 import org.alpha3.launcher.ui.view.enableLogcat
-import org.alpha3.launcher.ui.view.vibrateHelper
 import org.alpha3.launcher.utils.DriverDebugEnvs
 import org.alpha3.launcher.utils.GameFilesPreferences
 import org.alpha3.launcher.utils.GpuDrivers
@@ -215,7 +181,7 @@ class EngineActivity : SDLActivity() {
         }
 
         // UQM reads its content directory as soon as the native thread starts
-        if (UIStateManager.tempCodeGroup == "UQM") {
+        if (LauncherState.tempCodeGroup == "UQM") {
             val uqmDir = OpenMWPaths.USER_FILE_STORAGE + "/uqm"
             mapOf(
                 "UQM_CONTENT_DIR" to org.openmw.utils.uqmContentRoot().absolutePath,
@@ -225,7 +191,7 @@ class EngineActivity : SDLActivity() {
                 "UQM_SCR_SHOT_DIR" to "$uqmDir/screenshots",
             ).forEach { (key, value) -> Os.setenv(key, value, true) }
             org.openmw.utils.ensureUqmContent(this)
-            UIStateManager.uqmInfoProvider = { org.openmw.utils.uqmInfoText() }
+            LauncherState.uqmInfoProvider = { org.openmw.utils.uqmInfoText() }
         }
         // The engine libraries load inside super.onCreate and read some variables as they load (OSG_NOTIFY_LEVEL is read
         // by the first log call of a static initialiser), so the environment has to be in place before it
@@ -256,8 +222,8 @@ class EngineActivity : SDLActivity() {
         (sdlView.parent as? ViewGroup)?.removeView(sdlView)
         sdlContainer.addView(sdlView) // Add SDL view to the sdl_container
 
-        if (UIStateManager.tempCodeGroup == "OpenMW") {
-            if (UIStateManager.useUpstreamEngine) {
+        if (LauncherState.tempCodeGroup == "OpenMW") {
+            if (LauncherState.useUpstreamEngine) {
                 UpstreamEngine.prepare(this)
                 UpstreamEngine.exportCachePaths(this)
                 getPathToJni(UpstreamEngine.globalPath(this), OpenMWPaths.USER_FILE_STORAGE)
@@ -266,7 +232,7 @@ class EngineActivity : SDLActivity() {
             }
         }
 
-        if (UIStateManager.isLogcatEnabled) {
+        if (LauncherState.isLogcatEnabled) {
             enableLogcat()
         }
 
@@ -305,183 +271,17 @@ class EngineActivity : SDLActivity() {
                             return@setContent
                         }
 
-                        val isUIHiddenFlow = remember { GameFilesPreferences.getPreference(GameFilesPreferences.UI_HIDDEN_STATE_KEY, "false").map { it.toBoolean() } }
-                        val isUIHidden by isUIHiddenFlow.collectAsState(initial = false)
-                        val autoMouseMode by GameFilesPreferences.getPreference(GameFilesPreferences.AUTO_MOUSE_MODE_KEY, "Hybrid").collectAsState(initial = "Hybrid")
-                        val virtualKeyboard by GameFilesPreferences.getPreference(GameFilesPreferences.USE_VIRTUAL_KB, true).collectAsState(initial = true)
-                        val isVibrationOnFlow = remember { GameFilesPreferences.getPreference(GameFilesPreferences.VIBRATION_STATE_KEY, "true").map { it.toBoolean() } }
-                        val isVibrationOn by isVibrationOnFlow.collectAsState(initial = true)
-
                         BackHandler {
                             // disable back exit
                             Log.d(TAG, "onGlobalLayout: Back pressed")
                         }
 
-                        // UQM shows the pointer while its ImGui menu is up (libuqm answers isMouseShown)
-                        if (UIStateManager.tempCodeGroup == "UQM") {
-                            AutoMouseModeComposable()
-                        }
-
-                        if (UIStateManager.tempCodeGroup == "OpenMW") {
-                            StartupStatus(startedAt = engineStartedAt)
-                            AutoMouseModeComposable()
-                            //OpenMWDebugStatsOverlay(this@EngineActivity)
-                            
-                            if (UIStateManager.isPerformanceHudEnabled) FrameTimeWatcher(this@EngineActivity)
-                            DamageWatcher(this@EngineActivity) { damage ->
-                                Log.d(TAG, "Player took $damage damage!")
-                                addCustomLog(
-                                    "Ouch! Took $damage damage",
-                                    textSize = 10,
-                                    textColor = Color.Red
-                                )
-                                
-                                if (isVibrationOn) {
-                                    // Scale amplitude from 50 (light hit) up to 255 (massive hit)
-                                    val amplitude = (damage * 8).toInt().coerceIn(50, 255)
-                                    // Scale duration from 100ms up to 300ms
-                                    val duration = (damage * 5).toLong().coerceIn(100L, 300L)
-                                    
-                                    vibrateHelper(amplitude, duration)
-                                }
-                            }
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .pointerInput(Unit) {
-                                        // Consumes all touch events, effectively disabling them
-                                        awaitPointerEventScope {
-                                            while (true) {
-                                                val event = awaitPointerEvent()
-                                                event.changes.forEach { it.consume() }
-                                            }
-                                        }
-                                    }
-                            )
-                        }
-                        val snapX = remember { mutableStateOf<Float?>(null) }
-                        val snapY = remember { mutableStateOf<Float?>(null) }
-
-                        AnimatedVisibility(
-                            visible = configureControls,
-                            enter = fadeIn() + expandIn(),
-                            exit = fadeOut() + shrinkOut()
-                        ) {
-                            BackgroundAnimation()
-                        }
-
-                        AnimatedVisibility(
-                            visible = editMode && gridVisible.value,
-                            enter = fadeIn() + expandIn(),
-                            exit = fadeOut() + shrinkOut()
-                        ) {
-                            GridOverlay(
-                                gridSize = UIStateManager.gridSize.intValue,
-                                snapX = snapX.value,
-                                snapY = snapY.value,
-                                alpha = gridAlpha.floatValue
-                            )
-                        }
-
-                        // the game's HUD: moved and resized here too (under the controls, which keep their touches)
-                        if (editMode && UIStateManager.tempCodeGroup == "OpenMW") {
-                            org.alpha3.launcher.ui.overlay.HudLayoutEditor(containerWidth, containerHeight)
-                        }
-
-                        AnimatedVisibility(
-                            visible = isCursorVisible == 1 && (UIStateManager.tempCodeGroup == "OpenMW" || UIStateManager.tempCodeGroup == "UQM") && !isUIHidden,
-                            enter = fadeIn() + expandIn(),
-                            exit = fadeOut() + shrinkOut()
-                        ) {
-                            if (autoMouseMode != "None" || controllerConnected) {
-                                MouseIcon(
-                                    containerWidth = containerWidth,
-                                    containerHeight = containerHeight
-                                )
-                            }
-                        }
-
-                        org.alpha3.launcher.ui.controls.CursorMagnifier(containerWidth, containerHeight)
-
-                        // under the menus and buttons, which keep their touches
-                        val leftThumbEnabled = rememberLeftThumbEnabled()
-                        if (touchAreaActive()) {
-                            if (!enableRightThumb) TouchLookArea(containerWidth = containerWidth)
-                            if (!leftThumbEnabled) TouchMoveArea()
-                        }
-
-                        if (!isUIHidden) {
-                            OverlayUI(
-                                virtualKeyboard = virtualKeyboard,
-                                onKeyEvent = { keyCode -> handleKeyEvent(keyCode) }
-                            )
-                        }
-
-                        Buttons(containerWidth = containerWidth, containerHeight = containerHeight)
-
-                        AnimatedVisibility(
-                            visible = (enableRightThumb && UIStateManager.tempCodeGroup == "OpenMW") ||
-                                (UIStateManager.tempCodeGroup == "UQM" && isCursorVisible == 1 && !isUIHidden),
-                            enter = fadeIn() + expandIn(),
-                            exit = fadeOut() + shrinkOut()
-                        ) {
-                            ResizableDraggableRightThumbstick(
-                                containerWidth = containerWidth,
-                                containerHeight = containerHeight
-                            )
-                        }
-
-                        if (leftThumbEnabled || UIStateManager.tempCodeGroup != "OpenMW") {
-                            ResizableDraggableThumbstick(
-                                containerWidth = containerWidth,
-                                containerHeight = containerHeight
-                            )
-                        }
-
-                        AnimatedVisibility(
-                            visible = UIKeyboard.showVKB,
-                            enter = fadeIn() + expandIn(),
-                            exit = fadeOut() + shrinkOut()
-                        ) {
-                            Box(modifier = Modifier.wrapContentSize()) {
-                                VirtualKeyboard()
-                            }
-                        }
-
-                        AnimatedVisibility(
-                            visible = isCursorVisible == 0 && enableQuickSlot,
-                            enter = fadeIn() + expandIn(),
-                            exit = fadeOut() + shrinkOut()
-                        ) {
-                            HiddenMenu(
-                                containerWidth = containerWidth,
-                                containerHeight = containerHeight
-                            )
-                        }
-
-                        AnimatedVisibility(
-                            visible = isRadialMenuExpanded,
-                            enter = fadeIn() + expandIn(),
-                            exit = fadeOut() + shrinkOut()
-                        ) {
-                            Box(modifier = Modifier.wrapContentSize()) {
-                                ExpandableCircleButton()
-                            }
-                        }
-
-                        ScrollWheelIndicator(
+                        GameControlsOverlay(
                             containerWidth = containerWidth,
-                            containerHeight = containerHeight
+                            containerHeight = containerHeight,
+                            onKeyEvent = { keyCode -> handleKeyEvent(keyCode) },
+                            plugins = remember { listOf(OpenMWSessionPlugin(this@EngineActivity, engineStartedAt)) }
                         )
-
-                        // the ReShade effects' panel (the menu's Effects button), over everything, the game beside it
-                        if (org.alpha3.launcher.ui.overlay.EffectsPanelState.visible &&
-                            UIStateManager.tempCodeGroup == "OpenMW"
-                        ) {
-                            org.alpha3.launcher.ui.overlay.EffectsPanel()
-                        }
-
                     }
 
                 // Remove the Global Layout Listener to prevent multiple calls
@@ -529,7 +329,7 @@ class EngineActivity : SDLActivity() {
             if (frameGeneration) setEnv("OPENMW_FRAMEGEN_FRAMES", (multiplier.coerceIn(2, 4) - 1).toString()) else Os.unsetenv("OPENMW_FRAMEGEN_FRAMES")
             // Launcher choice: the stock engine's OpenGL renderer (read by its support library before the window is made).
             // It wins over [Video] renderer in settings.cfg; OSG_USE_ZINK or OSG_USE_ANGLE in the Launch options still win over it.
-            if (UIStateManager.useUpstreamEngine && Os.getenv("OSG_USE_ZINK") == null && Os.getenv("OSG_USE_ANGLE") == null) {
+            if (LauncherState.useUpstreamEngine && Os.getenv("OSG_USE_ZINK") == null && Os.getenv("OSG_USE_ANGLE") == null) {
                 when (runBlocking { dataStore.data.first()[GameFilesPreferences.GL_RENDERER_KEY] }) {
                     "zink" -> {
                         setEnv("OSG_USE_ZINK", "1")
@@ -588,51 +388,6 @@ class EngineActivity : SDLActivity() {
     }
 
     /** Hands the engine's recent frame intervals to the performance overlay, only while that is shown. */
-    @Composable
-    fun FrameTimeWatcher(activity: EngineActivity) {
-        LaunchedEffect(Unit) {
-            while (true) {
-                runCatching { UIStateManager.frameTimes.value = activity.omwGetFrameTimes().toList() }
-                runCatching { UIStateManager.shownFrameTimes.value = activity.omwGetShownFrameTimes().toList() }
-                runCatching { UIStateManager.gpuBusyFromRenderer.value = activity.omwGetGpuBusy() }
-                delay(500.milliseconds)
-            }
-        }
-    }
-
-    @Composable
-    fun DamageWatcher(activity: EngineActivity, onDamageTaken: (amount: Float) -> Unit) {
-        var lastHealth by remember { mutableFloatStateOf(-1f) }
-
-        LaunchedEffect(Unit) {
-            while (true) {
-                // not once per frame: that would wake the UI thread at the display rate for as long as the game runs
-                run {
-                    runCatching {
-                        if (activity.omwIsGameRunning()) {
-                            val currentHealth = activity.omwGetPlayerHealthCurrent()
-                            
-                            // Initialize lastHealth if this is the first frame
-                            if (lastHealth == -1f) {
-                                lastHealth = currentHealth
-                            } else {
-                                // If current health is less than last frame's health, we took damage!
-                                if (currentHealth < lastHealth) {
-                                    val damageAmount = lastHealth - currentHealth
-                                    onDamageTaken(damageAmount)
-                                }
-                                lastHealth = currentHealth
-                            }
-                        } else {
-                            lastHealth = -1f // Reset when game is not running
-                        }
-                    }
-                }
-                delay(100.milliseconds)
-            }
-        }
-    }
-
     @Composable
     fun OpenMWDebugStatsOverlay(activity: EngineActivity) {
         var isRunning by remember { mutableStateOf(false) }
@@ -711,7 +466,7 @@ class EngineActivity : SDLActivity() {
     override fun getArguments(): Array<String> {
         // These are OpenMW's options; UQM's own option parser exits on the first one it does not know
         // Its console output has nowhere to go on Android, so it is sent to a file next to its saves
-        if (UIStateManager.tempCodeGroup == "UQM") {
+        if (LauncherState.tempCodeGroup == "UQM") {
             val uqmDir = OpenMWPaths.USER_FILE_STORAGE + "/uqm"
             // The core content is in app storage (uqmContentRoot); the add-on packs are downloaded to the shared folder
             return arrayOf("--logfile=$uqmDir/uqm.log", "--addondir=$uqmDir/content/addons")
@@ -721,7 +476,7 @@ class EngineActivity : SDLActivity() {
             val chosen = runBlocking { LaunchArguments.effective() }
             // Dev hook: adb shell am start -n <pkg>/org.openmw.EngineActivity --es omw_args "--load-savegame <path>"
             val intentArgs = tokenizeArguments(intent?.getStringExtra("omw_args").orEmpty())
-            val resources = if (UIStateManager.useUpstreamEngine) UpstreamEngine.resourcesDir else OpenMWPaths.USER_RESOURCES
+            val resources = if (LauncherState.useUpstreamEngine) UpstreamEngine.resourcesDir else OpenMWPaths.USER_RESOURCES
             // The default profile is the engine's own user config; another one is a config folder of its own. The
             // fly-through benchmark has its own folder and leaves out the Launch options, so its runs are alike.
             val benchmark = intent?.getStringExtra(org.openmw.utils.FlyBenchmark.EXTRA_ROUTE) != null
@@ -737,47 +492,6 @@ class EngineActivity : SDLActivity() {
             super.getArguments()
         }
     }
-}
-
-@SuppressLint("CoroutineCreationDuringComposition")
-@Composable
-fun AutoMouseModeComposable() {
-    var isMouseShown by remember { mutableIntStateOf(SDLActivity.isMouseShown()) }
-    // Launch a Choreographer callback to update isMouseShown in real-time
-    DisposableEffect(Unit) {
-        val choreographer = Choreographer.getInstance()
-        val frameCallback = object : Choreographer.FrameCallback {
-            override fun doFrame(frameTimeNanos: Long) {
-                isMouseShown = SDLActivity.isMouseShown()
-                isCursorVisible = isMouseShown
-                choreographer.postFrameCallback(this)
-            }
-        }
-        choreographer.postFrameCallback(frameCallback)
-
-        onDispose {
-            choreographer.removeFrameCallback(frameCallback)
-        }
-    }
-}
-
-@Composable
-fun Buttons(containerWidth: Float, containerHeight: Float) {
-    val buttonStates by UIStateManager.buttonStates.collectAsState()
-
-    buttonStates.values
-        .filter { it.id !in listOf(99, 98, 101, 201) }
-        .forEach { button ->
-            ResizableDraggableButton(
-                id = button.id,
-                keyCode = button.keyCode,
-                containerWidth = containerWidth,
-                containerHeight = containerHeight,
-                onDelete = {
-                    UIStateManager.removeButtonState(button.id, containerWidth, containerHeight)
-                }
-            )
-        }
 }
 
 fun showSystemBars(activity: Activity) {

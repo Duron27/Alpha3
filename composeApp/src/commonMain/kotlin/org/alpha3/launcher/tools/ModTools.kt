@@ -1,5 +1,6 @@
 package org.alpha3.launcher.tools
 
+import org.alpha3.launcher.LauncherState
 import org.alpha3.launcher.tools.openmw.isOfficialContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -44,7 +45,6 @@ import org.alpha3.launcher.tools.tes3cmd.CleanOptions
 import org.alpha3.launcher.tools.tes3cmd.ModOptions
 import org.alpha3.launcher.tools.tes3cmd.Tes3Cmd
 import org.alpha3.launcher.tools.tes3cmd.cleanPlugin
-import org.alpha3.launcher.ui.controls.UIStateManager
 import org.alpha3.launcher.utils.currentTimeMillis
 
 /** Where the downloader extracts mods, and where it notes the files that pruning deleted. */
@@ -226,7 +226,7 @@ class ModToolsRunner(private val fs: ToolFs, private val platform: ToolPlatform)
     fun generateNavMesh() {
         if (running) return
         running = true
-        UIStateManager.navmeshBusy = true
+        LauncherState.navmeshBusy = true
         job = scope.launch {
             try {
                 status = "Generating navmesh"
@@ -240,7 +240,7 @@ class ModToolsRunner(private val fs: ToolFs, private val platform: ToolPlatform)
                 log("Navmesh failed: ${(e as? ToolException)?.message ?: e}")
                 status = "Navmesh failed"
             } finally {
-                UIStateManager.navmeshBusy = false
+                LauncherState.navmeshBusy = false
                 running = false
             }
         }

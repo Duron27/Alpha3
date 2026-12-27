@@ -1,5 +1,6 @@
 package org.alpha3.launcher
 
+import org.alpha3.launcher.LauncherState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,19 +27,19 @@ import io.github.vinceglb.filekit.dialogs.compose.rememberDirectoryPickerLaunche
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.name
 import kotlinx.coroutines.launch
-import org.alpha3.launcher.engine.Engine
-import org.alpha3.launcher.engine.EngineBridge
+import org.alpha3.gamecontrols.engine.Engine
+import org.alpha3.gamecontrols.engine.EngineBridge
 import org.alpha3.launcher.files.FileBrowser
 import org.alpha3.launcher.files.copyPickedGameFolder
 import org.alpha3.launcher.files.copyPlatformFileToDirectory
 import org.alpha3.launcher.globals.PlayBridge
 import org.alpha3.launcher.io.File
 import org.alpha3.launcher.paths.OpenMWPaths
-import org.alpha3.launcher.ui.controls.UIStateManager
+import org.alpha3.gamecontrols.controls.UIStateManager
 import org.alpha3.launcher.utils.FileBrowserMode
 import org.alpha3.launcher.utils.PlatformFeatures
-import org.alpha3.launcher.utils.Uri
-import org.alpha3.launcher.utils.toUri
+import org.alpha3.gamecontrols.util.Uri
+import org.alpha3.gamecontrols.util.toUri
 
 /** iOS implementation of the shared [PlatformFeatures]. */
 class IosPlatformFeatures : PlatformFeatures() {
@@ -78,7 +79,7 @@ class IosPlatformFeatures : PlatformFeatures() {
 
     override fun resetUI() {
         // Button layout files live below userUI; clearing them restores the defaults.
-        File(UIStateManager.userUI).deleteRecursively()
+        File(LauncherState.userUI).deleteRecursively()
     }
 
     override fun resetUserResources() {
@@ -152,7 +153,7 @@ class IosPlatformFeatures : PlatformFeatures() {
         val scope = rememberCoroutineScope()
         val picker = rememberFilePickerLauncher(type = FileKitType.Image) { picked ->
             if (picked != null) scope.launch {
-                val destinationDir = UIStateManager.userUI
+                val destinationDir = LauncherState.userUI
                 if (copyPlatformFileToDirectory(picked, destinationDir)) {
                     val saved = "$destinationDir/${picked.name}".toUri()
                     UIStateManager.saveImageUri(buttonId, saved)

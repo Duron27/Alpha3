@@ -4,8 +4,8 @@ package org.alpha3.launcher
 
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
-import org.alpha3.launcher.engine.Engine
-import org.alpha3.launcher.engine.KeyCodes
+import org.alpha3.gamecontrols.engine.Engine
+import org.alpha3.gamecontrols.engine.KeyCodes
 import org.alpha3.launcher.globals.PlayBridge
 import platform.CoreGraphics.CGRectMake
 import platform.UIKit.UIKey

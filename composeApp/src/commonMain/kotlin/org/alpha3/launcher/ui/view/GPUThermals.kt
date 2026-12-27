@@ -1,9 +1,9 @@
 package org.alpha3.launcher.ui.view
 
+import org.alpha3.launcher.LauncherState
 import org.alpha3.launcher.utils.SystemInfo
 import org.alpha3.launcher.utils.formatDecimals
 import org.alpha3.launcher.io.File
-import org.alpha3.launcher.ui.controls.UIStateManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -362,7 +362,7 @@ internal fun readGpuUtilization(): Int? {
         Regex("\\d+").find(readSysfs(file))?.value?.toIntOrNull()?.let { return it.coerceIn(0, 100) }
     }
     // no counter this app can read: the Vulkan renderer's own GPU time per second (-1 under OpenGL ES)
-    return UIStateManager.gpuBusyFromRenderer.value.takeIf { it >= 0 }
+    return LauncherState.gpuBusyFromRenderer.value.takeIf { it >= 0 }
 }
 
 internal fun readGpuClockMhz(): Int? {

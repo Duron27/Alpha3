@@ -153,8 +153,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.alpha3.launcher.paths.OpenMWPaths
 import org.alpha3.launcher.paths.OpenMWPaths.SETTINGS_FILE
-import org.alpha3.launcher.ui.controls.UIStateManager.customColor
-import org.alpha3.launcher.ui.controls.UIStateManager.transparentBlack
+import org.alpha3.launcher.LauncherState.customColor
+import org.alpha3.launcher.LauncherState.transparentBlack
 import org.alpha3.launcher.ui.navigation.LocalModAssistantViewModel
 import org.alpha3.launcher.ui.page.setting.ControlsInsert
 import org.alpha3.launcher.ui.page.setting.DevInsert
@@ -735,8 +735,8 @@ fun ModValuesList(
             exit = fadeOut() + shrinkOut()
         ) {
             androidx.compose.runtime.DisposableEffect(Unit) {
-                org.alpha3.launcher.ui.controls.UIStateManager.terminalShown = true
-                onDispose { org.alpha3.launcher.ui.controls.UIStateManager.terminalShown = false }
+                org.alpha3.launcher.LauncherState.terminalShown = true
+                onDispose { org.alpha3.launcher.LauncherState.terminalShown = false }
             }
             Terminal()
         }
@@ -747,8 +747,8 @@ fun ModValuesList(
         ) {
             // full screen like the terminal: the floating Play button would cover the editor
             androidx.compose.runtime.DisposableEffect(Unit) {
-                org.alpha3.launcher.ui.controls.UIStateManager.terminalShown = true
-                onDispose { org.alpha3.launcher.ui.controls.UIStateManager.terminalShown = false }
+                org.alpha3.launcher.LauncherState.terminalShown = true
+                onDispose { org.alpha3.launcher.LauncherState.terminalShown = false }
             }
             org.alpha3.launcher.cs.ui.ConstructionSet()
         }

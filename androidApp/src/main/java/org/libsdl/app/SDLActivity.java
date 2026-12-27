@@ -1,5 +1,6 @@
 package org.libsdl.app;
 
+import org.alpha3.launcher.LauncherState;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -59,7 +60,6 @@ import java.util.Locale;
 
 import kotlin.Unit;
 
-import org.alpha3.launcher.ui.controls.UIStateManager;
 
 /**
     SDL Activity
@@ -1925,7 +1925,7 @@ class SDLMain implements Runnable {
     @Override
     public void run() {
         // Runs SDL_main()
-        if (UIStateManager.INSTANCE.getTempCodeGroup().equals("OpenMW")) {
+        if (LauncherState.INSTANCE.getTempCodeGroup().equals("OpenMW")) {
                 SDLActivity.nativeInit();
         }
 

@@ -77,6 +77,8 @@ kotlin {
             implementation(libs.androidx.sqlite.bundled)
         }
         commonMain.dependencies {
+            // the on-screen controls, https://github.com/Duron27/gamecontrols; in the API: :androidApp uses them too
+            api(libs.gamecontrols)
             implementation(libs.core)
             implementation(compose.runtime)
             implementation(compose.foundation)

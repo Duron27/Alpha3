@@ -2,12 +2,12 @@
 
 package org.openmw.utils
 
-import org.alpha3.launcher.engine.Engine
+import org.alpha3.gamecontrols.engine.Engine
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import org.alpha3.launcher.utils.Uri
+import org.alpha3.gamecontrols.util.Uri
 import android.os.Environment
 import android.os.FileObserver
 import android.os.storage.StorageManager
@@ -80,7 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.Popup
-import org.alpha3.launcher.utils.toUri
+import org.alpha3.gamecontrols.util.toUri
 import androidx.documentfile.provider.DocumentFile
 import coil.compose.AsyncImage
 import coil.compose.rememberAsyncImagePainter
@@ -94,9 +94,9 @@ import kotlinx.coroutines.launch
 import org.alpha3.launcher.paths.OpenMWPaths
 import org.openmw.EngineActivity
 import org.openmw.R
-import org.alpha3.launcher.ui.controls.UIStateManager
-import org.alpha3.launcher.ui.controls.UIStateManager.updateButtonState
-import org.alpha3.launcher.ui.controls.UIStateManager.userUI
+import org.alpha3.gamecontrols.controls.UIStateManager
+import org.alpha3.gamecontrols.controls.UIStateManager.updateButtonState
+import org.alpha3.launcher.LauncherState.userUI
 import org.alpha3.launcher.ui.view.addCustomLog
 import org.alpha3.launcher.utils.GameFilesPreferences
 import java.io.File

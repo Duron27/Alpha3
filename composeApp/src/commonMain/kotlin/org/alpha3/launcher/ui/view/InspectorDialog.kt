@@ -1,5 +1,6 @@
 package org.alpha3.launcher.ui.view
 
+import org.alpha3.launcher.engine.OpenMWEngine
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -33,7 +34,6 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.alpha3.launcher.engine.Engine
 
 // The performance HUD's "Inspect": the game's report (support/src/inspector.cpp) of one frame, what is in memory and
 // the GPU's context, in tabs; every table sorts by any column and the filter narrows every table and list
@@ -109,17 +109,17 @@ enum class InspectorCapture { Idle, Capturing, Failed }
  * null when the game has none to give (not running, or no answer in 20 s).
  */
 suspend fun captureInspectorReport(): String? = withContext(Dispatchers.Default) {
-    if (!Engine.requestInspector()) return@withContext null
+    if (!OpenMWEngine.requestInspector()) return@withContext null
     repeat(80) {
         delay(250)
-        Engine.inspectorReport()?.let { return@withContext it }
+        OpenMWEngine.inspectorReport()?.let { return@withContext it }
     }
     null
 }
 
 @Composable
 fun InspectorDialog(report: String, onRefresh: () -> Unit, onDismiss: () -> Unit) {
-    val platform = remember(report) { Engine.platformMemory() }
+    val platform = remember(report) { OpenMWEngine.platformMemory() }
     val tabs = remember(report, platform) {
         val parsed = runCatching { parseReport(report) }.getOrElse {
             listOf(InspectorTab("Error", listOf(InspectorSection("The report could not be read", it.toString(), emptyList(), emptyList(), emptyList(), -1))))

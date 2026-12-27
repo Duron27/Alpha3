@@ -1,8 +1,8 @@
 package org.alpha3.launcher.utils
 
-import org.alpha3.launcher.engine.Engine
-import org.alpha3.launcher.engine.Engine.sendKeyEvent
-import org.alpha3.launcher.engine.KeyCodes
+import org.alpha3.gamecontrols.engine.Engine
+import org.alpha3.gamecontrols.engine.Engine.sendKeyEvent
+import org.alpha3.gamecontrols.engine.KeyCodes
 import org.alpha3.launcher.utils.GameFilesPreferences
 import org.alpha3.launcher.utils.Log
 import androidx.compose.foundation.background
@@ -47,9 +47,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import org.alpha3.launcher.engine.Engine.nativeCommitText
-import org.alpha3.launcher.ui.controls.UIStateManager.menuAlpha
-import org.alpha3.launcher.ui.controls.UIStateManager.menuColor
+import org.alpha3.gamecontrols.engine.Engine.nativeCommitText
+import org.alpha3.gamecontrols.controls.UIStateManager.menuAlpha
+import org.alpha3.gamecontrols.controls.UIStateManager.menuColor
 
 // Declare a lambda for updating console output and handling key events
 lateinit var updateConsoleOutput: (String) -> Unit

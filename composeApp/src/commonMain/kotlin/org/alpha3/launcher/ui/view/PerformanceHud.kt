@@ -1,5 +1,6 @@
 package org.alpha3.launcher.ui.view
 
+import org.alpha3.launcher.LauncherState
 import coil3.compose.LocalPlatformContext
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -26,7 +27,6 @@ import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.alpha3.launcher.ui.controls.UIStateManager
 import org.alpha3.launcher.utils.GameFilesPreferences
 import org.alpha3.launcher.utils.SystemInfo
 
@@ -36,13 +36,13 @@ fun PerformanceHud(
     boxHeight: Float = 160f,
     fontSize: Float = 10f
 ) {
-    val cpuHistory by UIStateManager.cpuHistory.collectAsState()
-    val gpuHistory by UIStateManager.gpuHistory.collectAsState()
-    val cpuTempHistory by UIStateManager.cpuTempHistory.collectAsState()
-    val gpuTempHistory by UIStateManager.gpuTempHistory.collectAsState()
-    val memoryHistory by UIStateManager.memoryHistory.collectAsState()
-    val frameTimes by UIStateManager.frameTimes.collectAsState()
-    val shownFrameTimes by UIStateManager.shownFrameTimes.collectAsState()
+    val cpuHistory by LauncherState.cpuHistory.collectAsState()
+    val gpuHistory by LauncherState.gpuHistory.collectAsState()
+    val cpuTempHistory by LauncherState.cpuTempHistory.collectAsState()
+    val gpuTempHistory by LauncherState.gpuTempHistory.collectAsState()
+    val memoryHistory by LauncherState.memoryHistory.collectAsState()
+    val frameTimes by LauncherState.frameTimes.collectAsState()
+    val shownFrameTimes by LauncherState.shownFrameTimes.collectAsState()
 
     // Use boxWidth and boxHeight but subtract DraggableBox padding (8.dp * 2 = 16.dp)
     val effectiveWidth = (boxWidth - 16).coerceAtLeast(100f)
@@ -53,9 +53,9 @@ fun PerformanceHud(
     // null where the device does not let the app read the GPU's load
     val gpuUsage = gpuHistory.lastOrNull()
     val gpuTemp = gpuTempHistory.lastOrNull() ?: 0
-    val hotThread = UIStateManager.cpuBusiestThread
+    val hotThread = LauncherState.cpuBusiestThread
     val usedMemMB = memoryHistory.lastOrNull() ?: 0L
-    val totalMemMB = UIStateManager.totalMemoryMB
+    val totalMemMB = LauncherState.totalMemoryMB
 
     // The frames that reached the screen (frame generation's included), else the engine's own; with frame generation
     // the rendered rate is shown beside it
@@ -86,7 +86,7 @@ fun PerformanceHud(
                 InspectorButton(fontSize)
             }
 
-            val clock = UIStateManager.gpuClockMhz
+            val clock = LauncherState.gpuClockMhz
             HudLine(
                 "GPU", Color(0xFF6BD08A), fontSize,
                 gpuUsage?.let { "$it%" } ?: "--", if (gpuUsage != null) loadColor(gpuUsage) else Color.White,
@@ -101,8 +101,8 @@ fun PerformanceHud(
             )
             HudLine(
                 "IO", Color(0xFFA08CD8), fontSize,
-                "R ${formatRate(UIStateManager.ioReadMiBs)}", Color.White,
-                "W ${formatRate(UIStateManager.ioWriteMiBs)}"
+                "R ${formatRate(LauncherState.ioReadMiBs)}", Color.White,
+                "W ${formatRate(LauncherState.ioWriteMiBs)}"
             )
             HudLine(
                 "RAM", Color(0xFFD87AA0), fontSize,
@@ -115,7 +115,7 @@ fun PerformanceHud(
                 if (generating) "${renderedFps.toInt()} rendered"
                 else if (lastFrameMs > 0f) "${formatMs(lastFrameMs)} ms" else ""
             )
-            val renderer = UIStateManager.gpuModelName
+            val renderer = LauncherState.gpuModelName
             if (renderer.isNotEmpty() && renderer != "Unknown") {
                 Text(renderer, color = Color(0xFFE5736B), fontSize = (fontSize * 0.85f).sp, maxLines = 1)
             }

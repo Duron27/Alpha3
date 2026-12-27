@@ -1,5 +1,6 @@
 package org.alpha3.launcher.ui.page.main
 
+import org.alpha3.launcher.LauncherState
 import org.jetbrains.compose.resources.StringResource
 import kotlinx.coroutines.IO
 import org.alpha3.launcher.resources.an_error_occurred_while_selecting_the_folder
@@ -32,7 +33,6 @@ import kotlinx.coroutines.withContext
 import org.alpha3.launcher.paths.OpenMWPaths
 import org.alpha3.launcher.tools.MorrowindSetup
 import org.alpha3.launcher.ui.page.mod.ModUIState
-import org.alpha3.launcher.ui.controls.UIStateManager
 import org.alpha3.launcher.ui.view.ProgressDialog
 import org.alpha3.launcher.ui.view.dismiss
 import org.alpha3.launcher.ui.view.moeDialog
@@ -64,7 +64,7 @@ class MainPageViewModel() : ViewModel() {
                 GameFilesPreferences.setPreference(GameFilesPreferences.GAME_FILES_URI_KEY, path)
                 persistedPath.value = path
                 Log.d("Add_Morrowind", "Add_Morrowind: $path")
-                UIStateManager.useNavmesh = false
+                LauncherState.useNavmesh = false
 
                 // point OpenMW at the game, then import Morrowind.ini like the desktop launcher does
                 val result = MorrowindSetup.setUp(path) { Log.d("Add_Morrowind", it) }

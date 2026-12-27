@@ -1,5 +1,6 @@
 package org.alpha3.launcher.ui.page.main
 
+import org.alpha3.launcher.LauncherState
 import org.alpha3.launcher.resources.add_mod
 import org.alpha3.launcher.resources.game_files
 import org.alpha3.launcher.resources.select_games_files
@@ -75,10 +76,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.launch
-import org.alpha3.launcher.ui.controls.UIStateManager
-import org.alpha3.launcher.ui.controls.UIStateManager.customCFG
-import org.alpha3.launcher.ui.controls.UIStateManager.gold
-import org.alpha3.launcher.ui.controls.UIStateManager.transparentBlack
+import org.alpha3.launcher.LauncherState.customCFG
+import org.alpha3.launcher.LauncherState.gold
+import org.alpha3.launcher.LauncherState.transparentBlack
 import org.alpha3.launcher.ui.navigation.LocalModAssistantViewModel
 import org.alpha3.launcher.ui.page.mod.ModAssistantViewModel
 import org.alpha3.launcher.ui.page.mod.ModValuesList
@@ -117,8 +117,8 @@ fun MainPage(
     val scope = rememberCoroutineScope()
     
     // Sync isTabExpanded with offsetY
-    LaunchedEffect(UIStateManager.isTabExpanded) {
-        if (UIStateManager.isTabExpanded) {
+    LaunchedEffect(LauncherState.isTabExpanded) {
+        if (LauncherState.isTabExpanded) {
             if (offsetY.value < screenHeightPx / 3f) {
                 offsetY.animateTo(screenHeightPx / 3f)
             }
@@ -213,7 +213,7 @@ fun MainPage(
                 .offset { 
                     // Add handleHeightPx to the negative offset so that when offsetY is 0, 
                     // the handle is also fully off-screen.
-                    IntOffset(0, (offsetY.value - screenHeightPx - (if (!UIStateManager.isTabExpanded && offsetY.value == 0f) handleHeightPx else 0f)).roundToInt()) 
+                    IntOffset(0, (offsetY.value - screenHeightPx - (if (!LauncherState.isTabExpanded && offsetY.value == 0f) handleHeightPx else 0f)).roundToInt()) 
                 }
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.95f))
@@ -242,7 +242,7 @@ fun MainPage(
                         fontSize = 18.sp
                     )
                     
-                    IconButton(onClick = { UIStateManager.isTabExpanded = false }) {
+                    IconButton(onClick = { LauncherState.isTabExpanded = false }) {
                         Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Close", tint = gold)
                     }
                 }
@@ -275,19 +275,19 @@ fun MainPage(
                                 offsetY.value < screenHeightPx * 0.25f -> {
                                     scope.launch {
                                         offsetY.animateTo(0f)
-                                        UIStateManager.isTabExpanded = false
+                                        LauncherState.isTabExpanded = false
                                     }
                                 }
                                 offsetY.value < screenHeightPx * 0.6f -> {
                                     scope.launch {
                                         offsetY.animateTo(screenHeightPx / 3f)
-                                        UIStateManager.isTabExpanded = true
+                                        LauncherState.isTabExpanded = true
                                     }
                                 }
                                 else -> {
                                     scope.launch {
                                         offsetY.animateTo(screenHeightPx)
-                                        UIStateManager.isTabExpanded = true
+                                        LauncherState.isTabExpanded = true
                                     }
                                 }
                             }

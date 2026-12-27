@@ -194,7 +194,7 @@ and offset, tip on the centre: the magnified spot is where the click lands. In l
 (crosshair), no arrow. The SurfaceView's buffer is the [Video] resolution stretched over the view (1280x800 on the
 2560x1600 tablet); Magnifier reads the buffer as if view sized, so the source point is scaled by buffer/view and the zoom
 divided by it (without that it sampled twice as far out at 1x). Clipping is off so the lens is not pushed in at the
-screen edge. The switch is a small zoom button on the right thumbstick's top-right (`UIStateManager.magnifierOn`),
+screen edge. The switch is a small zoom button on the right thumbstick's top-right (`UIStateManager.magnifierOn`, now in the gamecontrols library),
 there while the setting is on. Checked on the tablet's main menu 2026-11-08. The settings editor only lists keys already
 in the profile's settings.cfg, and existing profiles do not get new keys from `alpha3.cfg`; they were added to the
 tablet's by hand.

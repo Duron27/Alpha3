@@ -29,7 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.alpha3.launcher.utils.FileBrowserMode
 import org.alpha3.launcher.utils.PlatformFeatures
-import org.alpha3.launcher.utils.Uri
+import org.alpha3.gamecontrols.util.Uri
 import org.openmw.utils.UserManageAssets
 import java.io.File
 import java.lang.ref.WeakReference
@@ -105,7 +105,7 @@ class AndroidPlatformFeatures(private val app: Application) : PlatformFeatures()
         assets.resourcePrepare()
         // The stock engine's resources are copied here too, so it happens while the launch button shows its progress;
         // EngineActivity's own call then finds them current
-        if (org.alpha3.launcher.ui.controls.UIStateManager.useUpstreamEngine) org.openmw.utils.UpstreamEngine.prepare(app)
+        if (org.alpha3.launcher.LauncherState.useUpstreamEngine) org.openmw.utils.UpstreamEngine.prepare(app)
     }
     override fun resetUserResources() = assets.resetUserResources()
     override fun resetUserConfig() = assets.resetUserConfig()

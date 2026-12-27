@@ -35,8 +35,8 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.launch
-import org.alpha3.launcher.ui.controls.UIStateManager.configureControls
-import org.alpha3.launcher.ui.controls.UIStateManager.highlightStep
+import org.alpha3.gamecontrols.controls.UIStateManager.configureControls
+import org.alpha3.gamecontrols.controls.UIStateManager.highlightStep
 import org.alpha3.launcher.utils.GameFilesPreferences
 
 @Composable

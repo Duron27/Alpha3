@@ -33,7 +33,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.alpha3.launcher.paths.OpenMWPaths
 import org.alpha3.launcher.paths.OpenMWPathsAndroid
-import org.alpha3.launcher.ui.controls.UIStateManager.uqmVersion
+import org.alpha3.launcher.LauncherState.uqmVersion
 import java.io.File
 import java.net.URL
 import java.util.zip.ZipInputStream

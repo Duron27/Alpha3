@@ -1,5 +1,6 @@
 package org.alpha3.launcher.ui.overlay
 
+import org.alpha3.launcher.engine.OpenMWEngine
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -33,7 +34,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import org.alpha3.launcher.engine.Engine
 import kotlin.math.roundToInt
 
 /** A HUD element as the game reports it (support/src/hudlayout.cpp), in fractions of the screen. */
@@ -92,7 +92,7 @@ fun HudLayoutEditor(containerWidth: Float, containerHeight: Float) {
 
     LaunchedEffect(Unit) {
         while (true) {
-            Engine.hudLayout()?.let { text ->
+            OpenMWEngine.hudLayout()?.let { text ->
                 for (element in parseHud(text)) {
                     if (element.name != dragging) elements[element.name] = element
                 }
@@ -111,14 +111,14 @@ fun HudLayoutEditor(containerWidth: Float, containerHeight: Float) {
                     onDragging = { dragging = if (it) element.name else null },
                     onChange = { changed, keep ->
                         elements[changed.name] = changed
-                        Engine.hudSet(changed.name, changed.left, changed.top, changed.scale, keep)
+                        OpenMWEngine.hudSet(changed.name, changed.left, changed.top, changed.scale, keep)
                     },
                 )
             }
         }
         if (elements.isNotEmpty()) {
             Button(
-                onClick = { Engine.hudReset() },
+                onClick = { OpenMWEngine.hudReset() },
                 colors = ButtonDefaults.buttonColors(containerColor = Color.Black.copy(alpha = 0.7f), contentColor = Color(0xFFCAA560)),
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 64.dp),
             ) { Text("Reset HUD") }

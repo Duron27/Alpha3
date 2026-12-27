@@ -2,7 +2,8 @@ package org.openmw
 
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
-import org.alpha3.launcher.engine.Engine
+import org.alpha3.gamecontrols.GameControls
+import org.alpha3.launcher.ui.overlay.alpha3ControlsConfig
 import org.alpha3.launcher.utils.Platform
 import org.alpha3.launcher.utils.SystemInfo
 import org.alpha3.launcher.paths.OpenMWPathsAndroid
@@ -29,9 +30,9 @@ class MyApp : Application() {
 
         // Shared paths (org.alpha3.launcher.paths.OpenMWPaths) need the application context
         OpenMWPathsAndroid.init(this)
-        Engine.bridge = SdlEngineBridge(this)
         SystemInfo.services = AndroidSystemServices(this)
         Platform.features = AndroidPlatformFeatures(this)
+        GameControls.install(alpha3ControlsConfig(SdlEngineBridge(this)))
 
         // How the previous run ended: the system's tombstone and exit record, saved next to our own crash report
         CrashReports.collectAsync(this)

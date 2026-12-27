@@ -118,8 +118,8 @@ import org.alpha3.launcher.mods.downloader.ModListManager.validate
 import org.alpha3.launcher.mods.downloader.NexusInfo.extractionProgressMap
 import org.alpha3.launcher.mods.downloader.NexusInfo.extractionProgressPercentMap
 import org.alpha3.launcher.mods.downloader.NexusInfo.isNexusExpanded
-import org.alpha3.launcher.ui.controls.UIStateManager.customColor
-import org.alpha3.launcher.ui.controls.UIStateManager.gold
+import org.alpha3.launcher.LauncherState.customColor
+import org.alpha3.launcher.LauncherState.gold
 import org.alpha3.launcher.ui.view.ProgressDialog
 import org.alpha3.launcher.ui.view.addCustomLog
 import org.alpha3.launcher.ui.view.getAvailableStorageSpace

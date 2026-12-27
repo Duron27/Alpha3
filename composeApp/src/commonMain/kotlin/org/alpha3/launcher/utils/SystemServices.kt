@@ -1,5 +1,6 @@
 package org.alpha3.launcher.utils
 
+import org.alpha3.gamecontrols.MagnifierCursor
 import org.alpha3.launcher.ui.overlay.MemoryInfo
 
 /**
@@ -57,9 +58,6 @@ open class SystemServices {
     open fun showMagnifier(x: Float, y: Float, sizePx: Int, zoom: Float, cursor: MagnifierCursor?) {}
     open fun hideMagnifier() {}
 }
-
-/** The cursor arrow drawn over the magnifier: its image file, the size it is shown at, and the arrow's display offset. */
-data class MagnifierCursor(val imagePath: String, val sizePx: Int, val offsetXPx: Float, val offsetYPx: Float)
 
 object SystemInfo {
     var services: SystemServices = SystemServices()

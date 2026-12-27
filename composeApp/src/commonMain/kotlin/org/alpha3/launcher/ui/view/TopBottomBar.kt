@@ -1,8 +1,8 @@
 package org.alpha3.launcher.ui.view
 
+import org.alpha3.launcher.LauncherState
 import org.alpha3.launcher.resources.btn_cancel
 import org.alpha3.launcher.resources.btn_confirm
-import org.alpha3.launcher.resources.close
 import org.alpha3.launcher.resources.confirm_reset
 import org.alpha3.launcher.resources.dreadnought_big_004
 import org.alpha3.launcher.resources.env_args
@@ -23,7 +23,7 @@ import org.alpha3.launcher.resources.view_last_crash
 import org.alpha3.launcher.launch.LaunchOptionsDialog
 import org.alpha3.launcher.crash.CrashViewerDialog
 import org.alpha3.launcher.resources.Res
-import org.alpha3.launcher.engine.Engine
+import org.alpha3.gamecontrols.engine.Engine
 import org.alpha3.launcher.utils.PlatformContext
 import org.alpha3.launcher.utils.Log
 import androidx.compose.foundation.BorderStroke
@@ -77,12 +77,12 @@ import kotlinx.coroutines.withContext
 import org.alpha3.launcher.paths.OpenMWPaths
 import org.alpha3.launcher.paths.OpenMWPaths.SETTINGS_FILE
 import org.alpha3.launcher.utils.runNavMeshSelected
-import org.alpha3.launcher.ui.controls.UIStateManager
-import org.alpha3.launcher.ui.controls.UIStateManager.editMode
-import org.alpha3.launcher.ui.controls.UIStateManager.isAppLoggingEnabled
-import org.alpha3.launcher.ui.controls.UIStateManager.isTabExpanded
-import org.alpha3.launcher.ui.controls.UIStateManager.launchedActivity
-import org.alpha3.launcher.ui.controls.UIStateManager.transparentBlack
+import org.alpha3.gamecontrols.controls.UIStateManager
+import org.alpha3.gamecontrols.controls.UIStateManager.editMode
+import org.alpha3.launcher.LauncherState.isAppLoggingEnabled
+import org.alpha3.launcher.LauncherState.isTabExpanded
+import org.alpha3.gamecontrols.controls.UIStateManager.launchedActivity
+import org.alpha3.launcher.LauncherState.transparentBlack
 import org.alpha3.launcher.ui.page.setting.CodeGroupOptionSelector
 import org.alpha3.launcher.utils.GameFilesPreferences
 import org.alpha3.launcher.utils.MToast
@@ -308,7 +308,7 @@ fun BarOptions (context: PlatformContext) {
                 onClick = {
                     // not the menu's scope: the menu leaves the screen (and its scope is cancelled) once useNavmesh is set
                     CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
-                    UIStateManager.useNavmesh = true
+                    LauncherState.useNavmesh = true
                     // Delete the navmesh file if it exists
                     val navmeshFile = File("${OpenMWPaths.USER_DATA}/navmesh.db")
                     if (navmeshFile.exists()) {

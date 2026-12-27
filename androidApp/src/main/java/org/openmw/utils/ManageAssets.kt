@@ -5,8 +5,8 @@ import android.util.Log
 import androidx.compose.ui.graphics.Color
 import org.openmw.BuildConfig
 import org.alpha3.launcher.paths.OpenMWPaths
-import org.alpha3.launcher.ui.controls.UIStateManager.gameList
-import org.alpha3.launcher.ui.controls.UIStateManager.userUI
+import org.alpha3.launcher.LauncherState.gameList
+import org.alpha3.launcher.LauncherState.userUI
 import org.alpha3.launcher.ui.view.addCustomLog
 import java.io.File
 import java.io.FileOutputStream

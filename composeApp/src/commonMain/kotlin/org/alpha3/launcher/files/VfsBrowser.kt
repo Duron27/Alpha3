@@ -49,7 +49,7 @@ import okio.use
 import org.alpha3.launcher.io.File
 import org.alpha3.launcher.paths.OpenMWPaths
 import org.alpha3.launcher.paths.Profiles
-import org.alpha3.launcher.ui.controls.UIStateManager.gold
+import org.alpha3.launcher.LauncherState.gold
 
 /**
  * The game's virtual file system as a profile's openmw.cfg makes it: the engine's own resources/vfs, the archives

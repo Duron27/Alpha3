@@ -25,7 +25,6 @@ import org.alpha3.launcher.paths.OpenMWPaths
 import org.alpha3.launcher.resources.Res
 import org.alpha3.launcher.resources.battery
 import org.alpha3.launcher.resources.charging
-import org.alpha3.launcher.ui.controls.UIStateManager
 import org.alpha3.launcher.ui.overlay.MemoryInfo
 import org.alpha3.launcher.ui.view.humanReadableByteCountBin
 import org.alpha3.launcher.utils.SystemServices

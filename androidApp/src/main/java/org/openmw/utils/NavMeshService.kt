@@ -1,5 +1,6 @@
 package org.openmw.utils
 
+import org.alpha3.launcher.LauncherState
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -12,7 +13,6 @@ import android.util.Log
 import androidx.annotation.Keep
 import org.alpha3.launcher.paths.OpenMWPaths
 import org.alpha3.launcher.paths.Profiles
-import org.alpha3.launcher.ui.controls.UIStateManager
 import org.alpha3.launcher.utils.NavMeshBuildProgress
 import org.alpha3.launcher.utils.NavMeshStatus
 import kotlin.concurrent.thread
@@ -107,7 +107,7 @@ class NavMeshService : Service() {
          */
         fun start(context: Context) {
             val intent = Intent(context, NavMeshService::class.java)
-            if (!UIStateManager.useUpstreamEngine) {
+            if (!LauncherState.useUpstreamEngine) {
                 context.startService(intent.putExtra(EXTRA_CONFIG_PATH, OpenMWPaths.ACTIVE_CONFIG))
                 return
             }

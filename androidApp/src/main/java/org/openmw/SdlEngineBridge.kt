@@ -1,5 +1,6 @@
 package org.openmw
 
+import org.alpha3.launcher.LauncherState
 import android.app.ActivityManager
 import android.content.Context
 import android.hardware.input.InputManager
@@ -9,8 +10,9 @@ import android.os.SystemClock
 import android.view.Choreographer
 import android.view.InputDevice.SOURCE_GAMEPAD
 import android.view.KeyCharacterMap
-import org.alpha3.launcher.engine.EngineBridge
-import org.alpha3.launcher.ui.controls.UIStateManager
+import org.alpha3.gamecontrols.engine.EngineBridge
+import org.alpha3.launcher.engine.OpenMWCalls
+import org.alpha3.gamecontrols.controls.UIStateManager
 import org.libsdl.app.SDLActivity
 import org.libsdl.app.SDLControllerManager
 import kotlin.math.abs
@@ -19,7 +21,7 @@ import kotlin.math.hypot
 import kotlin.math.exp
 
 /** Android implementation of the shared [EngineBridge]: forwards straight to SDL's JNI entry points. */
-class SdlEngineBridge(private val context: Context) : EngineBridge {
+class SdlEngineBridge(private val context: Context) : EngineBridge, OpenMWCalls {
     override fun onNativeKeyDown(keyCode: Int) = SDLActivity.onNativeKeyDown(keyCode)
     override fun onNativeKeyUp(keyCode: Int) = SDLActivity.onNativeKeyUp(keyCode)
     override fun onNativeMouse(button: Int, action: Int, x: Float, y: Float, relative: Boolean) {
@@ -246,8 +248,10 @@ class SdlEngineBridge(private val context: Context) : EngineBridge {
         return lines
     }
 
+    override fun isMouseShown(): Boolean = SDLActivity.isMouseShown() == 1
+
     override fun isControllerConnected(): Boolean {
-        if (UIStateManager.ignoreController) return false
+        if (LauncherState.ignoreController) return false
         val inputManager = context.getSystemService(Context.INPUT_SERVICE) as InputManager
         return inputManager.inputDeviceIds.any { id ->
             inputManager.getInputDevice(id)?.sources?.and(SOURCE_GAMEPAD) == SOURCE_GAMEPAD
