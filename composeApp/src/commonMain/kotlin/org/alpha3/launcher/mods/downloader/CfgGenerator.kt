@@ -1,5 +1,6 @@
 package org.alpha3.launcher.mods.downloader
 
+import org.alpha3.moddownloader.ModHttp
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
@@ -95,26 +96,6 @@ suspend fun formatOpenMWConfig(config: OpenMWConfig): String {
     }
 
     return builder.toString()
-}
-
-/**
- * Once a run has finished: comments out the lines of the openmw.cfg files at [paths] that point at folders,
- * plugins or archives that do not exist (a failed download, a tool that did not run), so the game still starts.
- */
-fun disableMissingConfigEntries(vararg paths: String?) {
-    val fs = Platform.features.toolFs ?: return
-    val platform = Platform.features.toolPlatform ?: return
-    for (path in paths.filterNotNull().distinct()) {
-        try {
-            if (!File(path).isFile) continue
-            val check = disableMissingConfigEntries(fs, platform, path) { Log.d("ConfigCheck", it) }
-            if (check.disabled.isNotEmpty()) {
-                addCustomLog("Disabled ${check.disabled.size} openmw.cfg entries with missing files in ${File(path).name}", textSize = 10, textColor = Color.Yellow)
-            }
-        } catch (e: Exception) {
-            Log.e("ConfigCheck", "Could not check $path: ${e.message}")
-        }
-    }
 }
 
 /** What [installModListProfile] did, for the "mod list installed" popup. */

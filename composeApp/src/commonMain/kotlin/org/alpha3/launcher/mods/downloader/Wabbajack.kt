@@ -1,5 +1,23 @@
 package org.alpha3.launcher.mods.downloader
 
+import org.alpha3.moddownloader.appendToExtractLog
+import org.alpha3.moddownloader.UnpackResult
+import org.alpha3.moddownloader.NexusFiles
+import org.alpha3.moddownloader.ModListManager
+import org.alpha3.moddownloader.ModDownloaderPlugin
+import org.alpha3.moddownloader.ModDownloader
+import org.alpha3.moddownloader.ModDesc
+import org.alpha3.moddownloader.ModDatabase
+import org.alpha3.moddownloader.DownloadInfo
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.ColumnScope
+import kotlin.concurrent.Volatile
+import org.alpha3.launcher.LauncherState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -74,7 +92,7 @@ object Wabbajack {
         null
     }
 
-    /** The list's mods as the database keeps them, once it was prepared (for [ModListManager.downloadAndParseModList]). */
+    /** The list's mods as the database keeps them, once it was prepared (for [WabbajackPlugin.savedLists]). */
     fun savedMods(): List<Pair<String, List<ModDesc>>> = sources.mapNotNull { source ->
         val file = File(dir(source.list), "mods.json")
         if (!file.isFile) return@mapNotNull null
@@ -121,7 +139,7 @@ object Wabbajack {
         work.mkdirs()
         val zip = File(work, file.fileName.ifBlank { "list.zip" })
         val url = NexusFiles.downloadLink(source.nexusModId, file.fileId) { status = "${source.title}: $it" }
-        NexusFiles.download(url, zip) { done, total ->
+        NexusFiles.download(url, zip.path) { done, total ->
             status = "${source.title} ${file.version}: downloading the list, ${done / 1024} KB" + if (total > 0) " of ${total / 1024} KB" else ""
         }
 
@@ -156,12 +174,12 @@ object Wabbajack {
         File(dir, "mods.json").writeText(ModListManager.json.encodeToString(mods))
         File(dir, "state.json").writeText(ModListManager.json.encodeToString(
             State(file.fileId, file.fileName, str("version") ?: file.version, str("profile"))))
-        archiveIndex.remove(source.list)
+        archiveIndex = archiveIndex - source.list
     }
 
     private fun unpackAll(archive: String, target: String) {
         val errors = mutableListOf<String>()
-        Archives.extract(
+        ModDownloader.archives.extract(
             archive,
             target = { item ->
                 val path = item.path.replace('\\', '/').trimStart('/')
@@ -216,14 +234,13 @@ object Wabbajack {
     // ---- unpacking
 
     /** The plan's archive index by file name, per list. */
-    private val archiveIndex = HashMap<String, Map<String, Int>>()
-    private val indexLock = SpinLock()
+    @Volatile private var archiveIndex: Map<String, Map<String, Int>> = emptyMap()
 
     private fun indexOf(list: String, fileName: String): Int? {
-        val map = indexLock.withLock { archiveIndex[list] } ?: run {
+        val map = archiveIndex[list] ?: run {
             val loaded = ModListManager.json.decodeFromString<List<PlannedArchive>>(File(dir(list), "plan/archives.json").readText())
                 .associate { it.name to it.index }
-            indexLock.withLock { archiveIndex[list] = loaded }
+            archiveIndex = archiveIndex + (list to loaded) // two at once only read it twice
             loaded
         }
         return map[fileName]
@@ -251,7 +268,7 @@ object Wabbajack {
         val tempDir = "${dir(list)}/tmp/$index"
         val errors = mutableListOf<String>()
         var done = 0
-        Archives.extract(
+        ModDownloader.archives.extract(
             archivePath,
             target = { item ->
                 if (item.isFolder) return@extract null
@@ -340,6 +357,30 @@ object Wabbajack {
             }
             "data=\"$moved\""
         }
+    }
+}
+
+/** Puts the Wabbajack lists into the mod downloader. */
+object WabbajackPlugin : ModDownloaderPlugin() {
+    override val defaultLists get() = Wabbajack.sources.map { it.list }
+
+    override suspend fun savedLists(): List<Pair<String, List<ModDesc>>> {
+        // The old POTI.modlist import's entries; Path of the Incarnate is a Wabbajack list now
+        val dao = ModDatabase.getDatabase().modDao()
+        dao.getModsByModList("poti").forEach { dao.deleteMod(it) }
+        return Wabbajack.savedMods()
+    }
+
+    override suspend fun prepareRun(list: String) {
+        if (Wabbajack.isWabbajack(list)) Wabbajack.prepare(list)
+    }
+
+    override fun unpack(list: String, mod: ModDesc, info: DownloadInfo, archive: String, onFile: (String, Int, Int) -> Unit) =
+        if (Wabbajack.owns(mod)) UnpackResult(Wabbajack.unpack(list, info, archive, onFile)) else null
+
+    @Composable
+    override fun ColumnScope.Status() {
+        Wabbajack.status?.let { Text(it, color = LauncherState.gold, fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp)) }
     }
 }
 

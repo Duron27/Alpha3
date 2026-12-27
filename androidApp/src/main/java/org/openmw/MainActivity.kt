@@ -35,7 +35,7 @@ import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.alpha3.launcher.mods.downloader.ModDatabase
+import org.alpha3.moddownloader.ModDatabase
 import org.alpha3.launcher.ui.navigation.RootNav
 import org.alpha3.launcher.ui.theme.OpenMWTheme
 import org.alpha3.launcher.ui.view.BackgroundAnimation
@@ -48,7 +48,7 @@ import org.alpha3.launcher.paths.Profiles
 import org.openmw.utils.ConfigFileObserver
 import org.alpha3.launcher.utils.GameFilesPreferences
 import org.alpha3.launcher.utils.MyAlertDialog
-import org.alpha3.launcher.mods.downloader.NxmDownloads
+import org.alpha3.moddownloader.NxmDownloads
 import org.openmw.utils.UpstreamEngine
 import org.openmw.utils.UserManageAssets
 

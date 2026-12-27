@@ -9,8 +9,6 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
-    // Room's code generator for the mod downloader's database (version from the root build)
-    id("com.google.devtools.ksp")
 }
 
 // Provide defaults for Xcode properties to avoid "no value available" errors
@@ -70,15 +68,15 @@ kotlin {
             implementation(libs.relinker)
             implementation(libs.coil3.gif)
             implementation(libs.ktor.client.okhttp)
-            implementation(libs.x.zip.jbinding.xandroid)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
-            implementation(libs.androidx.sqlite.bundled)
         }
         commonMain.dependencies {
             // the on-screen controls, https://github.com/Duron27/gamecontrols; in the API: :androidApp uses them too
             api(libs.gamecontrols)
+            // the mod downloader, https://github.com/Duron27/moddownloader
+            api(libs.moddownloader)
             implementation(libs.core)
             implementation(compose.runtime)
             implementation(compose.foundation)
@@ -108,7 +106,6 @@ kotlin {
             implementation(libs.coil3.network.ktor)
             implementation(libs.okio)
             implementation(libs.androidx.datastore.preferences)
-            implementation(libs.androidx.room.runtime)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -117,10 +114,6 @@ kotlin {
             implementation(libs.kotlin.test)
         }
     }
-}
-
-dependencies {
-    listOf("kspAndroid", "kspIosArm64", "kspIosSimulatorArm64").forEach { add(it, libs.androidx.room.compiler) }
 }
 
 compose.resources {

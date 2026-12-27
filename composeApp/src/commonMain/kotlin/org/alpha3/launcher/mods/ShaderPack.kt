@@ -5,8 +5,8 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import okio.IOException
 import org.alpha3.launcher.io.File
-import org.alpha3.launcher.mods.downloader.Archives
-import org.alpha3.launcher.mods.downloader.NexusFiles
+import org.alpha3.moddownloader.ModDownloader
+import org.alpha3.moddownloader.NexusFiles
 import org.alpha3.launcher.mods.downloader.modCache
 import org.alpha3.launcher.mods.downloader.modStorage
 import org.alpha3.launcher.paths.OpenMWPaths
@@ -64,16 +64,16 @@ abstract class ShaderPack(private val folderName: String) {
     }
 
     private suspend fun download(url: String, file: File, onStep: (ShaderStep) -> Unit) =
-        NexusFiles.download(url, file) { done, total -> onStep(ShaderStep.Downloading(done, total)) }
+        NexusFiles.download(url, file.path) { done, total -> onStep(ShaderStep.Downloading(done, total)) }
 
     // An archive that holds everything in one top folder (GitLab's zips, most Nexus archives) gives that folder's
     // contents to the data folder; any other gives its own top level
     private fun unpack(archive: String, target: String, onStep: (ShaderStep) -> Unit) {
-        val items = Archives.list(archive)
+        val items = ModDownloader.archives.list(archive)
         val strip = items.map { it.path.replace('\\', '/').trimStart('/').substringBefore('/') }.toSet().size == 1 &&
             items.any { !it.isFolder && it.path.replace('\\', '/').trimStart('/').contains('/') }
         val errors = ArrayList<String>()
-        Archives.extract(
+        ModDownloader.archives.extract(
             archive,
             target = { item ->
                 val path = item.path.replace('\\', '/').trimStart('/')

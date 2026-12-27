@@ -256,10 +256,15 @@ iosApp/       Xcode project. Embeds the ComposeApp framework and the natively bu
 cpp/          Shared C++ build: vcpkg deps, OpenMW, MoltenVK (iOS), Alpha3/kram/dethrace/MegaMod (Android)
 ```
 
-The on-screen controls and overlay are a library of their own, [gamecontrols](https://github.com/Duron27/gamecontrols)
-(`gamecontrols` in `gradle/libs.versions.toml`). What Alpha3 and its games add to them is in
-`composeApp/.../ui/overlay` (`Alpha3Controls.kt`, `OpenMWControlsPlugin.kt`, `LauncherPlugins.kt`). To try a change to the
-library here, run `./gradlew publishToMavenLocal` in it and add `mavenLocal()` to `settings.gradle.kts` for the time being.
+Two parts are libraries of their own, from JitPack (their versions are in `gradle/libs.versions.toml`):
+
+- [gamecontrols](https://github.com/Duron27/gamecontrols), the on-screen controls and overlay. What Alpha3 and its games
+  add to them is in `composeApp/.../ui/overlay` (`Alpha3Controls.kt`, `OpenMWControlsPlugin.kt`, `LauncherPlugins.kt`).
+- [moddownloader](https://github.com/Duron27/moddownloader), the mod downloader. What Morrowind and OpenMW add to it is in
+  `composeApp/.../mods/downloader` (`Alpha3Downloader.kt`, `ModdingOpenMWPlugin.kt`, `OpenMWListsPlugin.kt`, `Wabbajack.kt`).
+
+To try a change to one here, run `./gradlew publishToMavenLocal` in it and add `mavenLocal()` to `settings.gradle.kts` for
+the time being.
 
 ## One CMakeLists, two platforms
 

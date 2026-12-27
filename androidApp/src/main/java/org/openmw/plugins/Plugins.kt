@@ -8,7 +8,7 @@ import android.util.Log
 import android.view.View
 import dalvik.system.DexClassLoader
 import org.alpha3.launcher.paths.OpenMWPaths
-import org.alpha3.launcher.mods.downloader.NxmDownloads
+import org.alpha3.moddownloader.NxmDownloads
 import java.io.File
 import java.util.Properties
 import java.util.concurrent.ConcurrentHashMap

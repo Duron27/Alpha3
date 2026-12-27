@@ -37,9 +37,8 @@
 # Keep all native classes
 -keep class org.openmw.* { *; }
 -keep class org.libsdl.app.** { *; }
-# Plugins (separate dex files loaded at run time, e.g. nexus-autoslow.jar) call the plugin API and the Nexus download queue by name
+# Plugins (separate dex files loaded at run time, e.g. nexus-autoslow.jar) call the plugin API by name
 -keep class org.openmw.plugins.** { *; }
--keep class org.openmw.modDownloader.NxmDownloads { *; }
 -keep class com.hzy.lib7z.** { *; }
 # 7-Zip-JBinding's native code finds these classes and their members by name (JNI_OnLoad aborts if one is gone)
 -keep class net.sf.sevenzipjbinding.** { *; }

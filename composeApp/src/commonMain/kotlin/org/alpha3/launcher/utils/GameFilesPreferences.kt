@@ -1,18 +1,15 @@
 package org.alpha3.launcher.utils
 
+import org.alpha3.moddownloader.DownloaderPreferences
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.runBlocking
 import okio.Path.Companion.toPath
 import org.alpha3.gamecontrols.ControlPreferences
 import org.alpha3.launcher.paths.OpenMWPaths
@@ -26,8 +23,8 @@ val dataStore: DataStore<Preferences> by lazy {
 
 object GameFilesPreferences {
     val GAME_FILES_URI_KEY = stringPreferencesKey("game_files_uri")
-    val NEXUS_API_KEY = stringPreferencesKey("nexus_api_key")
-    val IS_NEXUS_PREMIUM = booleanPreferencesKey("nexus_is_premium")
+    val NEXUS_API_KEY = DownloaderPreferences.NEXUS_API_KEY
+    val IS_NEXUS_PREMIUM = DownloaderPreferences.IS_NEXUS_PREMIUM
     val IS_NEXUS_VALIDATED = booleanPreferencesKey("nexus_is_validated")
     val UI_HIDDEN_STATE_KEY = ControlPreferences.UI_HIDDEN_STATE_KEY
     val VIBRATION_STATE_KEY = ControlPreferences.VIBRATION_STATE_KEY
@@ -58,10 +55,10 @@ object GameFilesPreferences {
     val DRIVER_DEBUG_ENVS = stringPreferencesKey("driverDebugEnvs")
     /** Id of the GPU driver to load, [org.alpha3.launcher.utils.GpuDrivers.BUILTIN_ID] for the bundled one. */
     val SELECTED_GPU_DRIVER = stringPreferencesKey("selectedGpuDriver")
-    val MOD_LISTS_SYNCED_AT = longPreferencesKey("modListsSyncedAt")
+    val MOD_LISTS_SYNCED_AT = DownloaderPreferences.MOD_LISTS_SYNCED_AT
     val USE_VIRTUAL_KB = ControlPreferences.USE_VIRTUAL_KB
     /** Delete a mod's downloaded archive from CACHE once it is extracted and its list actions have run. */
-    val DELETE_ARCHIVES_KEY = booleanPreferencesKey("deleteArchivesAfterInstall")
+    val DELETE_ARCHIVES_KEY = DownloaderPreferences.DELETE_ARCHIVES
     val CODE_GROUP_KEY = stringPreferencesKey("whichGame")
     // Which OpenMW the "OpenMW" game starts: "fork" (clockwork, Vulkan) or "upstream" (stock OpenMW, OpenGL only)
     val OPENMW_ENGINE_KEY = stringPreferencesKey("openmwEngine")

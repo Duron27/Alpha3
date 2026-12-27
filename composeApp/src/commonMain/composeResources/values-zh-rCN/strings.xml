@@ -102,8 +102,6 @@
     <string name="unzipping">解压中</string>
     <string name="unzipping_complete">解压完成！</string>
     <string name="fetch_lists">获取列表</string>
-    <string name="remove_api_key">移除API密钥</string>
-    <string name="nexus_api_key">Nexus API密钥</string>
     <string name="save">保存</string>
     <string name="close_webview">关闭网页视图</string>
     <string name="select_mod_pack">选择MOD包</string>

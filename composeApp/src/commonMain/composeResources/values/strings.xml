@@ -103,8 +103,6 @@
     <string name="unzipping">Unzipping</string>
     <string name="unzipping_complete">Unzipping complete!</string>
     <string name="fetch_lists">Fetch Lists</string>
-    <string name="remove_api_key">Remove API Key</string>
-    <string name="nexus_api_key">Nexus API Key</string>
     <string name="save">Save</string>
     <string name="close_webview">Close WebView</string>
     <string name="select_mod_pack">Select Mod Pack</string>

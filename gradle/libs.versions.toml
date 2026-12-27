@@ -1,4 +1,5 @@
 [versions]
+moddownloader = "0.1.0"
 gamecontrols = "0.1.0"
 # composeApp (KMP launcher)
 composeMultiplatform = "1.12.1"
@@ -61,7 +62,8 @@ xZipJbindingXandroid = "Release-16.02-2.03"
 ui = "1.12.0"
 
 [libraries]
-# on-screen controls and overlay, from JitPack
+# on-screen controls and the mod downloader, from JitPack
+moddownloader = { module = "com.github.Duron27.moddownloader:moddownloader", version.ref = "moddownloader" }
 gamecontrols = { module = "com.github.Duron27.gamecontrols:gamecontrols", version.ref = "gamecontrols" }
 # composeApp (KMP launcher)
 coil3-gif = { group = "io.coil-kt.coil3", name = "coil-gif", version.ref = "coil3" }

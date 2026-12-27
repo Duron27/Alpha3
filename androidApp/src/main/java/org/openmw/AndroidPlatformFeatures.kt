@@ -113,7 +113,6 @@ class AndroidPlatformFeatures(private val app: Application) : PlatformFeatures()
 
     override fun runNavMesh() = runNavMesh(app)
 
-    override val modDownloaderHost get() = org.openmw.mods.AndroidModDownloaderHost
     override val toolFs get() = org.alpha3.launcher.tools.openmw.AndroidToolFs
     override val toolPlatform get() = org.alpha3.launcher.tools.openmw.androidToolPlatform()
     override val supportsTerminal get() = true

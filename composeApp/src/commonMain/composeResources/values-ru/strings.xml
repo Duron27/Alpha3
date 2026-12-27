@@ -101,8 +101,6 @@
     <string name="unzipping">Распаковка</string>
     <string name="unzipping_complete">Распаковка завершена!</string>
     <string name="fetch_lists">Получить списки</string>
-    <string name="remove_api_key">Удалить API ключ</string>
-    <string name="nexus_api_key">Nexus API ключ</string>
     <string name="save">Сохранить</string>
     <string name="close_webview">Закрыть WebView</string>
     <string name="select_mod_pack">Выбрать набор модов</string>

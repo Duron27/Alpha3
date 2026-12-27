@@ -1,5 +1,9 @@
 package org.openmw
 
+import org.openmw.mods.NexusPageHost
+import org.alpha3.moddownloader.modDatabaseBuilder
+import org.alpha3.moddownloader.ModDownloader
+import org.alpha3.launcher.mods.downloader.alpha3DownloaderConfig
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
 import org.alpha3.gamecontrols.GameControls
@@ -33,6 +37,7 @@ class MyApp : Application() {
         SystemInfo.services = AndroidSystemServices(this)
         Platform.features = AndroidPlatformFeatures(this)
         GameControls.install(alpha3ControlsConfig(SdlEngineBridge(this)))
+        ModDownloader.install(alpha3DownloaderConfig(NexusPageHost(this)) { modDatabaseBuilder(this) })
 
         // How the previous run ended: the system's tombstone and exit record, saved next to our own crash report
         CrashReports.collectAsync(this)

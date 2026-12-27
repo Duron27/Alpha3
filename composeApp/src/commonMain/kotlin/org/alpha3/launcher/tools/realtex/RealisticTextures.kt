@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okio.IOException
-import org.alpha3.launcher.mods.downloader.ModHttp
+import org.alpha3.moddownloader.ModHttp
 import org.alpha3.launcher.tools.openmw.TextCodec
 import org.alpha3.launcher.tools.openmw.ToolFs
 import org.alpha3.launcher.tools.openmw.ToolNotFound

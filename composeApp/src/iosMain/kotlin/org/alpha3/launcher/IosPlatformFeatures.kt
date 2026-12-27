@@ -58,8 +58,6 @@ class IosPlatformFeatures : PlatformFeatures() {
     override val frameGenerationNote get() =
         "Frames made between the rendered ones from the camera's motion and the depth. Metal renderer only; on a 120 Hz screen a 60 fps game shows 120."
 
-    override val modDownloaderHost get() = org.alpha3.launcher.mods.downloader.IosModDownloaderHost
-
     override val texturePrepass: org.alpha3.launcher.utils.TexturePrepassRunner get() = IosTexturePrepass
 
     override val toolFs get() = IosToolFs
