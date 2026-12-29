@@ -1,0 +1,42 @@
+# Runs on the GitHub mirror only. GitLab's mirroring copies commits and tags but not releases, so once a day this looks at the
+# newest GitLab release and, if GitHub does not have it yet, creates it here with the same title, text and APK.
+# To run it at once: Actions > Copy the latest GitLab release > Run workflow.
+name: Copy the latest GitLab release
+
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: copy-release
+
+jobs:
+  copy:
+    if: github.repository == 'Duron27/Alpha3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      GITLAB_API: https://gitlab.com/api/v4/projects/duron27%2Falpha3
+    steps:
+      - name: Copy the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "$GITLAB_API/releases/permalink/latest" -o release.json
+          tag=$(jq -er .tag_name release.json)
+          if gh release view "$tag" >/dev/null 2>&1; then echo "GitHub already has $tag"; exit 0; fi
+
+          # The release links to the job artifact's page (/file/); /raw/ is the file itself
+          url=$(jq -er '[.assets.links[].url | select(endswith(".apk"))][0]' release.json)
+          apk=$(basename "$url")
+          curl -fsSL --retry 3 "${url/\/artifacts\/file\//\/artifacts\/raw\/}" -o "$apk"
+          unzip -tq "$apk"
+
+          jq -r .description release.json > notes.md
+          # --verify-tag: fails, and tries again the next day, if the mirror has not brought the tag yet
+          gh release create "$tag" "$apk" --verify-tag --latest --title "$(jq -r .name release.json)" --notes-file notes.md
