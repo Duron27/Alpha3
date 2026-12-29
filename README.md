@@ -2,7 +2,7 @@
 
 Play Morrowind on your Android phone or tablet with [OpenMW](https://openmw.org), and a launcher that sets up the game, downloads whole mod lists and fixes them up for you. An iOS version is in the works.
 
-**[Download the latest APK](https://gitlab.com/duron27/alpha3/-/releases/permalink/latest)** (Android 8.0 or newer, 64-bit ARM). On the release page, pick the file ending in `.apk`.
+**[Download the latest APK](https://gitlab.com/duron27/alpha3/-/releases/permalink/latest)** (Android 8.0 or newer, 64-bit ARM). On the release page, pick the file ending in `.apk`. There is also a [download page](https://alpha3-7fee67.gitlab.io/) with install steps.
 
 **Coming from the cavebros builds?** This is the new home of `openmw-android` and `openmw-android-docker`, by the same developer. New releases are published here. The cavebros 2.7.4 app is signed with a different key, so Android will not install Alpha3 over it: back up your saves and settings, uninstall the old app, then install this one.
 
