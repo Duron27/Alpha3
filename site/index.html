@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenMW for Android: download the APK (Alpha3)</title>
+<meta name="description" content="Play Morrowind on Android with OpenMW. Download the latest Alpha3 APK: a launcher with a mod list downloader, mod tools and touch controls. The successor to the cavebros OpenMW Android builds.">
+<!-- @PAGES_URL@ is filled in by the pages job in .gitlab-ci.yml -->
+<link rel="canonical" href="@PAGES_URL@/">
+<link rel="icon" href="icon.webp">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OpenMW for Android: download the APK (Alpha3)">
+<meta property="og:description" content="Play Morrowind on Android with OpenMW: launcher, mod list downloader, mod tools and touch controls.">
+<meta property="og:url" content="@PAGES_URL@/">
+<meta property="og:image" content="@PAGES_URL@/screenshots/01-data.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root { color-scheme: dark; --bg: #14120f; --panel: #1f1b16; --line: #3d3428; --text: #ece4d6; --dim: #b8ab96; --gold: #d9b167; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, sans-serif; }
+main, footer { max-width: 60rem; margin: 0 auto; padding: 2rem 1.25rem; }
+h1, h2 { font-family: Georgia, serif; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 6vw, 3.2rem); margin: 1rem 0; }
+h2 { font-size: 1.6rem; margin: 3rem 0 .75rem; color: var(--gold); }
+p, li { max-width: 42rem; }
+a { color: var(--gold); }
+a:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+.button { display: inline-block; margin: .75rem 0; padding: .8rem 1.4rem; border-radius: 6px; background: var(--gold); color: #1b150b; font-weight: 700; text-decoration: none; }
+.dim, footer, figcaption { color: var(--dim); }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.25rem; margin: 2rem 0; }
+figure { margin: 0; }
+figcaption { margin-top: .4rem; font-size: .9rem; }
+footer { border-top: 1px solid var(--line); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>OpenMW for Android</h1>
+  <p>Alpha3 runs <a href="https://openmw.org">OpenMW</a>, the open-source engine for The Elder Scrolls III: Morrowind, on Android phones and tablets. Its launcher sets up the game, downloads whole mod lists and sorts out the config for you.</p>
+  <a class="button" href="https://gitlab.com/duron27/alpha3/-/releases/permalink/latest">Download the latest APK</a>
+  <p class="dim">Free and open source. Needs Android 8.0 or newer on a 64-bit ARM device, and your own copy of Morrowind.</p>
+
+  <div class="shots">
+    <figure><img src="screenshots/01-data.jpg" width="1400" height="875" alt="Alpha3 launcher on Android showing the Morrowind data folders"><figcaption>Data folders and load order</figcaption></figure>
+    <figure><img src="screenshots/05-mod-downloader.jpg" width="1400" height="875" alt="Alpha3 mod downloader showing an OpenMW mod list"><figcaption>The mod list downloader</figcaption></figure>
+  </div>
+
+  <h2>Coming from the cavebros builds?</h2>
+  <p>Alpha3 is the new project by the same developer. New OpenMW Android releases are published here, no longer in the cavebros <code>openmw-android</code> and <code>openmw-android-docker</code> repositories.</p>
+  <p>The cavebros 2.7.4 app is signed with a different key, so Android will not install Alpha3 over it: back up your saves and settings, uninstall the old app, then install this one.</p>
+
+  <h2>How to install OpenMW on Android</h2>
+  <ol>
+    <li>Open the <a href="https://gitlab.com/duron27/alpha3/-/releases/permalink/latest">latest release</a> and download the file ending in <code>.apk</code>.</li>
+    <li>Open it on your device. Android may ask you to allow installs from your browser or file manager.</li>
+    <li>Copy the <code>Data Files</code> folder from your own Morrowind (Steam, GOG or disc) to the device.</li>
+    <li>In the launcher's <b>Data</b> tab, add that folder. In <b>Content</b>, tick <code>Morrowind.esm</code> and any expansions.</li>
+    <li>Press <b>Play</b>.</li>
+  </ol>
+
+  <h2>What it does</h2>
+  <ul>
+    <li>Downloads and installs whole mod lists from <a href="https://modding-openmw.com">modding-openmw.com</a>, with free or premium Nexus Mods accounts</li>
+    <li>Mod tools on the device: clean plugins, merge records, generate groundcover, fix lights</li>
+    <li>On-screen controls you can move, resize and restyle</li>
+    <li>A choice of renderers and GPU drivers, including Turnip for Adreno GPUs</li>
+    <li>An experimental Construction Set for editing plugins by touch</li>
+  </ul>
+
+  <h2>Help and source code</h2>
+  <p>The <a href="https://gitlab.com/duron27/alpha3#quick-start">guide</a> covers every screen. Report problems on the <a href="https://gitlab.com/duron27/alpha3/-/issues">issue tracker</a>. The <a href="https://gitlab.com/duron27/alpha3">source code</a> is on GitLab, along with work on an iOS version, which has no public download yet.</p>
+</main>
+<footer>Alpha3 is an independent project, not affiliated with or endorsed by the OpenMW team, Bethesda Softworks or ZeniMax Media. It contains no Morrowind game files.</footer>
+</body>
+</html>

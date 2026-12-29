@@ -1,6 +1,10 @@
-# Alpha3
+# Alpha3: OpenMW for Android
 
-OpenMW for Android and iOS, with a launcher that sets up Morrowind, downloads whole mod lists and fixes them up for you.
+Play Morrowind on your Android phone or tablet with [OpenMW](https://openmw.org), and a launcher that sets up the game, downloads whole mod lists and fixes them up for you. An iOS version is in the works.
+
+**[Download the latest APK](https://gitlab.com/duron27/alpha3/-/releases/permalink/latest)** (Android 8.0 or newer, 64-bit ARM). On the release page, pick the file ending in `.apk`.
+
+**Coming from the cavebros builds?** This is the new home of `openmw-android` and `openmw-android-docker`, by the same developer. New releases are published here. The cavebros 2.7.4 app is signed with a different key, so Android will not install Alpha3 over it: back up your saves and settings, uninstall the old app, then install this one.
 
 <p align="center">
   <img src="docs/screenshots/01-data.jpg" width="49%" alt="Data tab">
@@ -23,7 +27,7 @@ OpenMW for Android and iOS, with a launcher that sets up Morrowind, downloads wh
 
 ## Quick start
 
-1. Get your own copy of Morrowind (Steam, GOG or disc) and put its `Data Files` folder on the device.
+1. Install the [latest APK](https://gitlab.com/duron27/alpha3/-/releases/permalink/latest). Get your own copy of Morrowind (Steam, GOG or disc) and put its `Data Files` folder on the device.
 2. Open the launcher. On the **Data** tab, press the folder button at the bottom and add the Morrowind `Data Files` folder. It becomes load order 1.
 3. On the **Content** tab, tick `Morrowind.esm` (and `Tribunal.esm` / `Bloodmoon.esm` if you have them).
 4. Press the **Play** button at the bottom right.
