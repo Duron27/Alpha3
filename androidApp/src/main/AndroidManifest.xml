@@ -24,6 +24,9 @@
     <uses-permission android:name="android.permission.DUMP"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- The launcher updates itself from its releases (utils/AndroidAppUpdater.kt) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- OpenGL ES 3.0 -->
     <uses-feature android:glEsVersion="0x00030002" android:required="true" />
 
@@ -112,6 +115,10 @@
         <service
             android:name=".mods.DownloadService"
             android:foregroundServiceType="dataSync"
+            android:exported="false" />
+
+        <receiver
+            android:name="org.openmw.utils.UpdateInstallReceiver"
             android:exported="false" />
 
         <!-- brings the launcher back after a benchmark run, from a process of its own (utils/RestartActivity.kt) -->

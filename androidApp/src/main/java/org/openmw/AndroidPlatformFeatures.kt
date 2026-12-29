@@ -124,6 +124,7 @@ class AndroidPlatformFeatures(private val app: Application) : PlatformFeatures()
     override val texturePrepass: org.alpha3.launcher.utils.TexturePrepassRunner by lazy { org.openmw.utils.TexturePrepass(app) }
     override val distantMeshPrepass: org.alpha3.launcher.utils.DistantMeshPrepassRunner by lazy { org.openmw.utils.DistantMeshPrepass(app) }
     override val plugins: org.alpha3.launcher.utils.PluginManager by lazy { org.openmw.plugins.AndroidPluginManager(app) }
+    override val appUpdater: org.alpha3.launcher.update.AppUpdater by lazy { org.openmw.utils.AndroidAppUpdater(app) }
     override val gpuDrivers: org.alpha3.launcher.utils.GpuDriverManager by lazy { org.openmw.utils.AndroidGpuDriverManager(app) }
 
     @Composable

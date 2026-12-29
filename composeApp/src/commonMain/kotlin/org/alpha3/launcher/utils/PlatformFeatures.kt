@@ -87,6 +87,9 @@ open class PlatformFeatures {
     /** Lists and switches the launcher plugins; null where plugins are not supported. */
     open val plugins: PluginManager? get() = null
 
+    /** Updates the launcher from its releases; null where the system does that (iOS). */
+    open val appUpdater: org.alpha3.launcher.update.AppUpdater? get() = null
+
     /** Installs and lists downloadable GPU drivers; null where custom drivers are not supported. */
     open val gpuDrivers: GpuDriverManager? get() = null
 

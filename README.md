@@ -22,6 +22,7 @@ Play Morrowind on your Android phone or tablet with [OpenMW](https://openmw.org)
 - [Construction Set](#construction-set-experimental)
 - [Settings, GPU driver and controls](#settings-gpu-driver-and-controls)
 - [Help and search inside the app](#help-and-search-inside-the-app)
+- [Updating](#updating)
 - [Troubleshooting](#troubleshooting)
 - [Building from source](#building) (for developers)
 
@@ -238,6 +239,10 @@ The **?** icon in the top bar opens the in-app guide. It has the same how-tos as
 | | |
 |---|---|
 | ![Help](docs/screenshots/14-help.jpg) | ![A help topic](docs/screenshots/15-help-topic.jpg) |
+
+## Updating
+
+On Android the launcher looks for a new release once a day when it opens, and shows a banner when there is one. Press **Update**, and confirm in Android's own window. The first time, Android also asks you to allow Alpha3 to install apps. Your mods, settings and saves stay. **Later** hides that release for a week. The switch and a **Check now** button are in **Settings > Launcher Settings > System & Debug**.
 
 ## Troubleshooting
 

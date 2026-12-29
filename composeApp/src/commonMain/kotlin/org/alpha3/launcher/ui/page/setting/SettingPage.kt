@@ -3,6 +3,7 @@
 package org.alpha3.launcher.ui.page.setting
 
 import org.alpha3.launcher.utils.Platform
+import org.alpha3.launcher.update.AppUpdates
 import org.alpha3.launcher.resources.allow_btn_group_feat
 import org.alpha3.launcher.resources.allow_button_groups
 import org.alpha3.launcher.resources.background_animations
@@ -714,6 +715,20 @@ fun SystemSettingsSection() {
         }
 
         if (!launchedActivity) {
+            if (Platform.features.appUpdater != null) {
+                val checkForUpdates by GameFilesPreferences.getPreference(GameFilesPreferences.UPDATE_CHECK_KEY, true).collectAsState(initial = true)
+                SettingRow(
+                    title = "Check for updates",
+                    subtitle = AppUpdates.message ?: "Once a day, when the launcher opens"
+                ) {
+                    TextButton(enabled = !AppUpdates.checking, onClick = { AppUpdates.checkNow() }) {
+                        Text(if (AppUpdates.checking) "Checking" else "Check now")
+                    }
+                    Switch(checked = checkForUpdates, onCheckedChange = {
+                        scope.launch { GameFilesPreferences.setPreference(GameFilesPreferences.UPDATE_CHECK_KEY, it) }
+                    })
+                }
+            }
             SettingRow(
                 title = stringResource(Res.string.enable_developer_options),
                 subtitle = stringResource(Res.string.enable_developer_options_feat)

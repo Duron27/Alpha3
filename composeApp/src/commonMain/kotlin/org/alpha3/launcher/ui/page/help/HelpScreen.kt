@@ -145,6 +145,16 @@ val helpTopics: List<HelpTopic> = listOf(
         "delete duplicate duplicates overridden unused space storage prune clean up disk size",
     ),
     HelpTopic(
+        "Update the launcher",
+        listOf(
+            "On Android the launcher looks for a new release once a day when it opens, and shows a banner when there is one.",
+            "Press Update. The first time, Android asks you to allow Alpha3 to install apps: allow it, come back and press Update again.",
+            "Keep the launcher open while it downloads, then confirm in Android's own window. Your mods, settings and saves stay.",
+            "Later hides that release for a week. To look right away or turn the check off: Settings > Launcher Settings > System & Debug > Check for updates.",
+        ),
+        "update upgrade new version release apk install latest",
+    ),
+    HelpTopic(
         "Settings.cfg and Launcher Settings",
         listOf(
             "Open the Settings group at the top left.",

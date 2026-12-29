@@ -50,7 +50,8 @@ android {
         targetSdk = 36
         // Android refuses an update whose versionCode is lower than the installed one: the number of commits only goes up
         // (minutes since 2024 where there is no git history)
-        versionCode = runCatching {
+        // -PALPHA3_VERSION_CODE=n: to test the launcher's updates with two builds of one commit
+        versionCode = (project.findProperty("ALPHA3_VERSION_CODE") as String?)?.toInt() ?: runCatching {
             providers.exec {
                 commandLine("git", "rev-list", "--count", "HEAD")
             }.standardOutput.asText.get().trim().toInt()

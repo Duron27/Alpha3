@@ -80,6 +80,12 @@ object GameFilesPreferences {
     val SUPPORTED_LANGUAGES = stringPreferencesKey("supported_languages")
     val WHATS_NEW_KEY = booleanPreferencesKey("whats_new")
     val AUTO_RUN = booleanPreferencesKey("auto_run")
+    // Launcher updates (update/AppUpdates.kt): the switch, the last check and its answer, and the release put off with "Later"
+    val UPDATE_CHECK_KEY = booleanPreferencesKey("update_check")
+    val UPDATE_LAST_CHECK_KEY = longPreferencesKey("update_last_check")
+    val UPDATE_ANSWER_KEY = stringPreferencesKey("update_answer")
+    val UPDATE_LATER_CODE_KEY = longPreferencesKey("update_later_code")
+    val UPDATE_LATER_TIME_KEY = longPreferencesKey("update_later_time")
     // Off: no left thumbstick, a finger anywhere on the left half of the screen walks instead
     val ENABLE_LEFT_THUMBSTICK = booleanPreferencesKey("enable_left_thumbstick")
     val HIDE_SYSTEM_BARS = booleanPreferencesKey("hide_system_bars")

@@ -14,7 +14,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.DisposableEffect
@@ -23,6 +29,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -41,6 +48,8 @@ import org.alpha3.launcher.ui.theme.OpenMWTheme
 import org.alpha3.launcher.ui.view.BackgroundAnimation
 import org.alpha3.launcher.ui.view.MoeDialog
 import org.alpha3.launcher.ui.view.NavmeshScreen
+import org.alpha3.launcher.update.AppUpdates
+import org.alpha3.launcher.update.UpdateBanner
 import org.alpha3.launcher.utils.SystemInfo
 import org.alpha3.launcher.ui.view.updateResolutionInConfig
 import org.openmw.utils.CaptureCrash
@@ -188,7 +197,13 @@ class MainActivity : ComponentActivity() {
                         }
 
                         if (!UIStateManager.useNavmesh) {
-                            RootNav()
+                            // Below the screens and not over them: the Play button is at the bottom
+                            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                val screens = if (AppUpdates.available != null)
+                                    Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
+                                Box(screens.weight(1f)) { RootNav() }
+                                UpdateBanner(Modifier.navigationBarsPadding())
+                            }
                             org.alpha3.launcher.benchmark.BenchmarkResultsHost()
                             MoeDialog()
                         } else {
